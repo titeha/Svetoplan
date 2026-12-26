@@ -1,0 +1,190 @@
+# Карточки заданий M0 — исполнителю (Ornith-1.5-35B-A3B)
+
+Каждая карточка = одна сессия = один коммит. Общие правила — `.agent/plans/m0-m1-master.md` §2
+(вставлять в промпт целиком). Карточку давать исполнителю по одной.
+
+---
+
+## M0-03a — Темы приложения (dark/light/red)
+
+Цель: единая тема Compose с тремя режимами по `05-UI-UX.md` §3.
+
+Разрешённые файлы:
+- `app/src/main/java/ru/titeha/svetoplan/ui/theme/` (новые: `Color.kt`, `Theme.kt`, `Type.kt`)
+- `app/src/main/res/values/colors.xml`
+- `app/src/main/java/ru/titeha/svetoplan/MainActivity.kt` (только подключение темы)
+- `app/src/test/...` (при необходимости)
+
+Сделать:
+1. Палитры по §3.1 (тёмная, по умолчанию), §3.2 (светлая), §3.3 (красная ночная: без синих/зелёных
+   акцентов, белый текст заменяется красным).
+2. `SvetoplanTheme(theme: AppTheme)`; enum `AppTheme { DARK, LIGHT, RED_NIGHT }` — пока в UI-слое,
+   сохранение в DataStore НЕ делать (это M7-01).
+3. Типографика §3.4: главное число 32–40 sp medium tabular figures.
+4. Временный переключатель тем на экране-заготовке (3 кнопки; удалить его в M7).
+
+Приёмка:
+- `:app:assembleDebug` собирается; приложение запускается, все три темы переключаются.
+- В красной теме нет синих/зелёных констант (проверить diff).
+
+Коммит: `feat(ui): add app themes (dark/light/red-night)`
+
+---
+
+## M0-03b — Каркас навигации: 5 вкладок
+
+Разрешённые файлы:
+- `app/src/main/java/ru/titeha/svetoplan/ui/navigation/` (новый)
+- `app/src/main/java/ru/titeha/svetoplan/feature/*/` (новые пакеты-заглушки:
+  `now`, `planner`, `ar`, `calc`, `more`)
+- `app/src/main/java/ru/titeha/svetoplan/MainActivity.kt`
+- `app/src/main/res/values/strings.xml`
+
+Сделать:
+1. Нижняя панель 5 вкладок по §2 `05-UI-UX.md`: Сейчас, План, AR (центральная), Расчёт, Ещё.
+   Подписки — из `strings.xml` (русские), иконки — Material icons (не emoji).
+2. Navigation Compose, каждая вкладка — экран-заглушка с названием.
+3. Сохранение выбранной вкладки при повороте (state/savedState).
+
+Приёмка:
+- `:app:assembleDebug` OK; переключение вкладок, поворот — вкладка сохраняется.
+
+Коммит: `feat(ui): add bottom navigation with 5 tabs`
+
+---
+
+## M0-04 — README «Как собрать» + NOTICE
+
+Разрешённые файлы: `README.md`, `licenses/NOTICE.md` (новый), `docs/10-TEAM.md` (не трогать).
+
+Сделать:
+1. В `README.md` раздел «Как собрать»: требование JDK (21 toolchain; JBR Android Studio подходит),
+   `platforms/android-37.1`, команды `./gradlew ...` (список из AGENTS §3), примечание
+   «не запускать сборку через Python/батники».
+2. `licenses/NOTICE.md`: список текущих зависимостей из `gradle/libs.versions.toml` — имя,
+   версия, лицензия, ссылка (Room 2.8.5 Apache 2.0, Compose/Apache 2.0, MapLibre — НЕ подключена
+   пока, не вносить; только фактически подключённые).
+
+Приёмка: раздел есть, команды совпадают с AGENTS §3, зависимости только подключённые.
+
+Коммит: `docs(readme): add build instructions and licenses notice`
+
+---
+
+## M0-05 — Instrumentation smoke
+
+Разрешённые файлы: `app/src/androidTest/java/...` (новый), `app/build.gradle.kts` (только при
+необходимости — написать в отчёте, что и зачем; иначе не трогать).
+
+Сделать: один smoke-тест: запуск `MainActivity`, проверка что заголовок вкладки отображается.
+Запуск на устройстве не обязателен (CI нет) — достаточно, что `:app:assembleDebugAndroidTest`
+собирается; прогон на эмуляторе сделает владелец.
+
+Приёмка: `./gradlew :app:assembleDebugAndroidTest` OK.
+
+Коммит: `test(app): add instrumentation smoke test`
+
+---
+
+## M0-07a — vendor/almanac: исходники
+
+Цель: положить исходники almanac в `vendor/almanac` (это экспериментальная база для EXP-02).
+Без подключения к сборке — это следующий шаг.
+
+Разрешённые файлы: `vendor/almanac/**` (новое), `docs/experiments/EXP-02.md` (черновик).
+
+Сделать:
+1. Склонировать `https://github.com/openwatersio/almanac` (тег v0.16.0,
+   commit `5ad5f770f23d5f4443fea8e063566976c1f585fd`) в `vendor/almanac`
+   (git submodule ИЛИ копия исходников — submodule предпочтительнее; выбор описать в отчёте).
+2. Сохранить: `LICENSE`, `NOTICE` (если есть), `typescript/package.json`,
+   файл `vendor/almanac/COMMIT` с SHA и версией.
+3. НЕ подключать в `settings.gradle.kts` (это M0-07b).
+4. Черновик `docs/experiments/EXP-02.md`: цель, шаги, пустые поля результатов.
+
+Приёмка: файлы на месте, SHA совпадает, `.gitignore` не исключает `vendor/`.
+
+Коммит: `chore(vendor): add almanac v0.16.0 sources (EXP-02 prep)`
+
+---
+
+## M0-07b — Подключение almanac к :core + smoke
+
+Разрешённые файлы:
+- `settings.gradle.kts` (только подключение includeBuild)
+- `core/build.gradle.kts` (только зависимость)
+- `core/src/main/kotlin/ru/titeha/svetoplan/core/astro/**` (новое)
+- `core/src/test/kotlin/...` (новое)
+- `docs/experiments/EXP-02.md`
+
+Сделать:
+1. `includeBuild("vendor/almanac/kotlin")` в `settings.gradle.kts` (путь проверить по факту
+   структуры репозитория; если сборка падает — попробовать вариант «копия исходников в :core»
+   из `02-TECH-SPEC.md` §4.1; оба варианта — только эти два, третий запрещён).
+2. Обёртка `AlmanacEphemeris` — только минимальный smoke: `sunAltAz(instant, observer)` для
+   Москвы 2026-06-21 12:00 UTC; API — по `docs/02-TECH-SPEC.md` §4.2.
+3. Unit-тест: значение азимута/высоты в разумных пределах (например, высота 50–60°, азимут
+   140–200°; точные эталоны — M1, здесь только «не NaN, не 0, диапазон»).
+
+Приёмка:
+- `./gradlew :core:test :app:testDebugUnitTest` зелёные.
+- В `:core` нет `android.*` импортов и сети; almanac вызывается только из `core/astro`.
+
+Коммит: `feat(astro): wire almanac into :core with smoke test (EXP-02)`
+
+---
+
+## M0-07c — Отчёт EXP-02
+
+Разрешённые файлы: `docs/experiments/EXP-02.md`, `docs/DECISIONS.md` (строка EXP-02).
+
+Сделать: заполнить отчёт по фактам M0-07a/b: как подключено (submodule/копия), версия и SHA,
+результаты сборки, размер jar/aar, замечания по Kotlin metadata, известные ограничения
+(Android runtime — проверка в M1 на устройствах; зафиксировать «не проверено на устройстве»).
+В `DECISIONS.md` отметить статус EXP-02 (код-часть пройдена / замечания).
+
+Приёмка: отчёт заполнен фактами, без выдуманных замеров.
+
+Коммит: `docs(exp): record EXP-02 almanac integration results`
+
+---
+
+## M0-06a — OrientationProvider + AR-прототип
+
+Разрешённые файлы:
+- `app/src/main/java/ru/titeha/svetoplan/platform/sensors/**` (новое)
+- `app/src/main/java/ru/titeha/svetoplan/feature/ar/**`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/AndroidManifest.xml` (НЕ добавлять разрешений; камера — шаг M5, тут только датчики)
+
+Сделать:
+1. `OrientationProvider`: `TYPE_ROTATION_VECTOR`, `getRotationMatrixFromVector`,
+   `remapCoordinateSystem` под `Display.getRotation()`, магнитное склонение
+   `GeomagneticField(...).declination` (знак проверить тестом/комментарием), экспоненциальное
+   сглаживание α=0.15, `onAccuracyChanged` → состояние точности (высокий/средний/низкий).
+2. Экран AR-прототипа (вкладка AR): без камеры (заглушка-фон), рисовать: горизонт, метки N/E/S/W,
+   текущий азимут цифрами. Работает поворот портрет/ландшафт.
+3. Если датчиков нет (Redmi Note 12C может быть без гироскопа) — понятное состояние
+   «AR недоступен», без краша.
+
+Приёмка:
+- `:app:assembleDebug` OK; на устройстве с датчиками азимут меняется при повороте телефона;
+  подписи N/E/S/W соответствуют направлению (грубая проверка).
+- Нет новых разрешений в манифесте.
+
+Коммит: `feat(ar): add orientation provider and AR prototype screen (EXP-05 prep)`
+
+---
+
+## M0-06b — EXP-05: шаблон отчёта (прогон — владелец)
+
+Разрешённые файлы: `docs/experiments/EXP-05.md` (новый).
+
+Сделать: шаблон отчёта: цель (ошибки азимута/высоты по наземным ориентирам, дрожание, задержка),
+таблицы для 2–3 устройств (Redmi Note 10 Pro / 12C / 13: модель, ОС, есть ли гироскоп/магнитометр),
+шаги прогона (навести на известный ориентир, снять показание, повторить 5 раз), пустые поля
+для замеров. Отправить владельцу чек-лист прогона.
+
+Приёмка: шаблон есть, методика понятна без дополнительных пояснений.
+
+Коммит: `docs(exp): add EXP-05 AR field test template`

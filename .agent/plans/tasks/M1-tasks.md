@@ -1,0 +1,191 @@
+# Карточки заданий M1 — исполнителю (Ornith-1.5-35B-A3B; математика — Qwen3.8-27B)
+
+Каждая карточка = одна сессия = один коммит. Общие правила — `.agent/plans/m0-m1-master.md` §2.
+Эталоны — `03-PLAN-AND-ACCEPTANCE.md` §14.1 и §17 (M1-08); формулы и определения —
+`02-TECH-SPEC.md` §4. Расхождение с эталоном > допуска — СТОП и отчёт, тест не подгонять.
+
+---
+
+## M1-02a — Типы core/model для астрономии
+
+Разрешённые файлы: `core/src/main/kotlin/ru/titeha/svetoplan/core/model/` (новые файлы),
+`core/src/test/kotlin/...`
+
+Сделать (data-классы, без логики; всё immutable, `Instant` — UTC):
+- `SkyPosition(azDeg: Double, altDeg: Double)`
+- `SunEvents(rise: Instant?, set: Instant?, noon: Instant?, civilDawn: Instant?, civilDusk: Instant?,
+  nauticalDawn: Instant?, nauticalDusk: Instant?, astroDawn: Instant?, astroDusk: Instant?)`
+- `MoonInfo(fraction: Double, phaseAngleDeg: Double, phase: MoonPhase, waxing: Boolean)`,
+  `enum MoonPhase { NEW, WAXING_CRESCENT, FIRST_QUARTER, WAXING_GIBBOUS, FULL, WANING_GIBBOUS,
+  LAST_QUARTER, WANING_CRESCENT }`
+- `TimeInterval(start: Instant, end: Instant)` (полуоткрытый `[start, end)`)
+
+Приёмка: `:core:test` зелёный; в `:core` нет `android.*`.
+
+Коммит: `feat(astro): add astronomy model types`
+
+---
+
+## M1-02b — Ephemeris + AlmanacEphemeris (Солнце/Луна) + тесты
+
+Разрешённые файлы:
+- `core/src/main/kotlin/ru/titeha/svetoplan/core/astro/` (`Ephemeris.kt`, `AlmanacEphemeris.kt`)
+- `core/src/test/kotlin/ru/titeha/svetoplan/core/astro/`
+- `docs/02-TECH-SPEC.md` НЕ трогать
+
+API (см. `02-TECH-SPEC.md` §4.2): интерфейс `Ephemeris` с методами:
+`sunPosition(instant, observer): SkyPosition`, `moonPosition(...): SkyPosition`,
+`sunEvents(dayStartUtc, dayEndUtc, observer, eyeHeightM): SunEvents`,
+`moonEvents(...)`, `moonInfo(instant): MoonInfo`,
+`sunAltitudeEvents(dayStartUtc, dayEndUtc, observer, altitudeDeg: Double): List<Instant>`.
+`Observer(latDeg, lonDeg, elevationM)` — тип в `core/astro` (или almanac, обернуть).
+
+Правила из `02-TECH-SPEC.md` §4.3 (важно): `sunAltAz` — рефрактированная видимая высота;
+`sunEvents` (rise/set) — до горизонта с рефракцией; сумерки — центр −6/−12/−18° без рефракции;
+`sunAltitudeEvents` — нерефрактированный геометрический центр без horizonDip.
+
+Тесты (Москва 55.7558, 37.6173, 2026-06-21, Europe/Moscow = UTC+3):
+- восход 03:44 MSK (±2 мин), закат 21:18 MSK (±2 мин), полдень 12:31 MSK (±2 мин).
+- Москва 2026-12-24: 08:58 / 15:59 / 12:29 MSK (±2 мин).
+- Сочи 43.5855, 39.7231, 2026-06-21: 04:39 / 20:06 MSK (±2 мин).
+- `sunPosition` в полдень 21.06.2026: высота ~57–58° (±1°).
+- Для событий брать окно суток в поясе места (перевести в UTC `Instant`), НЕ по UTC-суткам.
+
+Приёмка: `:core:test` зелёный, все тесты с реальными допусками ±2 мин.
+
+Коммит: `feat(astro): implement Ephemeris with almanac and reference tests`
+
+---
+
+## M1-02c — Золотой и синий час (интервалы)
+
+Разрешённые файлы: `core/src/main/kotlin/ru/titeha/svetoplan/core/astro/` (новый файл
+`GoldenHour.kt` или метод в `Ephemeris`), тесты там же.
+
+Сделать: алгоритм из §4.3: взять все пересечения границ (−6°, −4°, +6° или 0°/+6° для
+классического варианта) за сутки через `sunAltitudeEvents`, добавить начало/конец суток,
+оставить отрезки, где высота в середине отрезка внутри диапазона. Результат — `List<TimeInterval>`
+(0, 1 или 2; интервал может переходить через полночь).
+Определения: золотой — −4°…+6° (PhotoPills, по умолчанию) / 0°…+6° (классическое); синий — −6°…−4°.
+Параметр `goldenHourMode`.
+
+Тесты (§17 M1-08, §14.1):
+- Мурманск 68.9585, 33.0827, 2026-12-21: золотой — один интервал ≈ 11:11–14:21 MSK (±3 мин).
+- Москва 2026-12-24: золотой ≈ 08:30–10:17 и 14:42–16:29 MSK (±3 мин); синий — до/после.
+- Сутки с полярным днём: интервалы корректны, нет NaN/00:00.
+
+Коммит: `feat(astro): compute golden and blue hour intervals`
+
+---
+
+## M1-03 — Полярные случаи
+
+Разрешённые файлы: `core/astro/**` (обработка null), тесты `core/astro/**`.
+
+Сделать: если событий нет — `null` (не 00:00 и не NaN). Тесты:
+- Мурманск 2026-06-21 (полярный день): rise=null, set=null; 2026-12-21 (полярная ночь):
+  rise=null, set=null; гражданские сумерки 10:21–15:09 MSK (±3 мин).
+- Норильск 69.3558, 88.1893, 2026-12-21 (Asia/Krasnoyarsk = UTC+7): сумерки 10:48–15:21 KRAT (±3 мин).
+- Все значения конечно (`isFinite()`), нет исключений при отсутствии событий.
+
+Коммит: `fix(astro): handle polar day and night events as null with tests`
+
+---
+
+## M1-06 — Часовой пояс места
+
+Разрешённые файлы:
+- `core/src/main/kotlin/ru/titeha/svetoplan/core/geo/TimeZoneTable.kt` (или `astion/` — по §3
+  `core/model`/`astro`; выбрать `core/model`)
+- `app/src/main/assets/cities.json` (новый, ~100 строк РФ/СНГ по §4.5)
+- тесты `core/src/test/kotlin/...`
+
+Сделать:
+1. `TimeZoneResolver` (в `:core`): поиск по городу (таблица), по IANA ID, по смещению;
+   `resolve(zoneId: String)` с валидацией.
+2. Таблица город→ZoneId из §4.5 (минимум все города из таблицы + расширить до ~100 РФ/СНГ).
+3. Тесты: Москва/Владивосток/Калининград; `Europe/Berlin` в день перевода часов (23 ч и 25 ч
+   суток, §4.5); несуществующее локальное время сдвигается вперёд; повторяющееся — ранним смещением.
+4. В UI пока НЕ подключать (будет M1-04a).
+
+Коммит: `feat(geo): add offline city to ZoneId table and resolver`
+
+---
+
+## M1-04a — NowViewModel
+
+Разрешённые файлы: `app/src/main/java/ru/titeha/svetoplan/feature/now/**`.
+
+Сделать: `NowViewModel` (StateFlow) с состоянием: точка (`GeoPoint`, высота глаз), дата (`LocalDate`
+в поясе места), `ZoneId`, `SunEvents`, `MoonInfo`, золотой/синий интервалы, `SunPosition`.
+Данные — из `Ephemeris` (через простой интерфейс/фабрику; ручной DI как в §3). Ошибки — в состояние.
+Смена даты/точки/пояса пересчитывает. Тесты: state после смены даты меняется (JUnit + coroutines-test
+не добавлять! — если нужен, сделать логику чистой функцией и тестировать её).
+
+Важно: новых зависимостей не добавлять. Сделать расчёт состояния чистой функцией
+`buildNowState(...)` в `:core` (тестируется) и тонкий ViewModel.
+
+Коммит: `feat(now): add now screen state and viewmodel`
+
+---
+
+## M1-04b — UI «Сейчас»
+
+Разрешённые файлы: `app/.../feature/now/**`, `app/src/main/res/values/strings.xml`.
+
+Сделать: по `05-UI-UX.md` §4.2 (без таймлайна — он в M1-04c): карточка события с обратным отсчётом,
+строка «Восход / Закат», «Синий час», карточки Солнце (азимут/высота) и Луна (фаза/освещённость),
+переключатель дней «Сегодня/Завтра/+3 дня», пустое состояние без геолокации «Укажите точку».
+Пустые значения (нет события) — подписи «не восходит»/«не заходит», без 00:00.
+Все строки — `strings.xml`.
+
+Коммит: `feat(now): add now screen UI`
+
+---
+
+## M1-04c — Полоса дня и сводка на 3 дня
+
+Разрешённые файлы: `app/.../feature/now/**`, `strings.xml`.
+
+Сделать: полоса 24 ч с отметками сумерек/золотого/синего часа и текущим временем (Canvas),
+сводка на 3 дня (дата, восход, закат, золотой час, фаза Луны — без погоды).
+
+Коммит: `feat(now): add day timeline and 3-day summary`
+
+---
+
+## M1-05 — Календарь/выбор даты
+
+Разрешённые файлы: `app/.../feature/now/**`, `app/.../ui/components/**`, `strings.xml`.
+
+Сделать: выбор даты (тап по дню → датапикер/календарь), ограничение 2000–2100, кнопки
+«Сегодня»/«+1 день»; выбранная дата общая для экранов (через ViewModel/state). Месячная сетка
+(F-02) — P1, НЕ делать в этом шаге.
+
+Коммит: `feat(now): add date picker with 2000-2100 range`
+
+---
+
+## M1-07 — «Почему время может отличаться»
+
+Разрешённые файлы: `app/.../feature/more/**` (или отдельный экран), `strings.xml`.
+
+Сделать: статический экран-текст (без сети) по FR-14.1: часовой пояс, рефракция, высота над морем,
+точность GPS, полярные условия; кнопка/ссылка на экран доступна из «Ещё». Тексты — по-русски,
+в `strings.xml`.
+
+Коммит: `feat(ui): add why-time-may-differ screen`
+
+---
+
+## M1-08 — Полярные подписи золотого часа
+
+Разрешённые файлы: `core/.../core/astro/**` (логика подписей/флагов), `app/.../feature/now/**`,
+`strings.xml`.
+
+Сделать: если за сутки нет восхода — интервал «−4°…+6°» подписывается
+«Солнце низко, диапазон золотого часа; прямого света нет», а не как обычный золотой час;
+подписи «восход не наступает» и «золотого часа нет» независимы; пустой список — «сегодня не бывает»
+(не 00:00/NaN). Тесты на Мурманск 21.12 и 21.06.
+
+Коммит: `feat(astro): add polar-day labels for golden hour`
