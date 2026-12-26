@@ -1,10 +1,11 @@
 # 02. Техническая спецификация — «Светоплан»
 
-Версия 0.1 · 24.12.2026 · для ИИ-архитектора и агента-кодера
+Версия 0.4 · 25.12.2026 · для ИИ-архитектора и агента-кодера
 
 ## 1. Архитектура
 
-Один Gradle-модуль `:app`. Чистая логика — в пакетах `core/` без импортов Android; UI — Compose;
+Два Gradle-модуля: `:core` (чистый Kotlin/JVM, компилятор не даст импортировать Android) и
+`:app`. UI — Compose;
 платформенные адаптеры — тонкие. Это упрощает юнит-тесты и повторяет подход ShiftAlarm.
 
 ```
@@ -19,8 +20,8 @@ Domain / use cases (Kotlin, coroutines, Flow)
         └── core/model   — общие data-классы
         │
         ▼
-Data / platform (Room, DataStore, LocationManager, SensorManager, CameraX, osmdroid,
-                 RuStore Billing, AlarmManager, AppWidgetProvider)
+Data / platform (Room, DataStore, LocationManager, SensorManager, CameraX, MapLibre,
+                 RuStore Pay, AlarmManager, AppWidgetProvider)
 ```
 
 Запрещено: импортировать Android в `core/*`; вызывать сеть из `core/*`; использовать Google Play
@@ -30,59 +31,56 @@ Services, Google Maps, FusedLocation, ARCore, Firebase, рекламные SDK.
 
 | Компонент | Версия / решение |
 |---|---|
-| Язык | Kotlin 2.5.0 (almanac требует 2.5; проверить AGP) |
-| AGP | 8.13.x |
+| Язык | Kotlin 2.5.0 (требование almanac проверить в EXP-02) |
+| AGP | 9.4.1 — верх полностью поддерживаемого диапазона для KGP 2.5.0 (8.8.2–9.4.1) |
+| Gradle | 9.8.1 — верх диапазона для KGP 2.5.0 (8.14–9.8.1) |
 | JDK | 21 (JBR от Android Studio) |
 | compileSdk / targetSdk | 36 |
 | minSdk | 26 |
-| UI | Jetpack Compose, Material 3, BOM 2025.09.01+ |
-| Навигация | Navigation Compose |
-| Хранение | Room 2.7.x, DataStore Preferences 1.1.x |
-| Карта | osmdroid 6.1.x + OpenStreetMap |
-| Камера | CameraX (стабильная 1.5.x+) |
-| Астрономия | `openwatersio/almanac` Kotlin/JVM, MIT, v0.16.0+, vendor |
-| Сеть | нет (кроме тайлов карты и RuStore Billing) |
-| Биллинг | RuStore Billing SDK (только при `HAS_BILLING=true`) |
+| UI | Jetpack Compose, Material 3, BOM 2026.12.00 |
+| Навигация | Navigation Compose 2.10.2; Activity Compose 1.13.1; Lifecycle 2.11.1 |
+| Хранение | Room 3.0.3 (`androidx.room3`, KSP 2.3.16), DataStore 1.3.0 |
+| Карта | MapLibre Native Android 13.8.1 + OpenStreetMap |
+| Камера | CameraX 1.7.0 |
+| Астрономия | `openwatersio/almanac` Kotlin/JVM, MIT, v0.16.0 (commit 5ad5f770f23d5f4443fea8e063566976c1f585fd), vendor |
+| Сеть | нет (кроме тайлов карты и RuStore Pay) |
+| Биллинг | RuStore Pay SDK (только при `HAS_BILLING=true`) |
 | Тесты | JUnit 4, androidx.test, Robolectric не обязателен |
 | Сборка | Gradle wrapper, version catalog, R8 в release |
 
-Kotlin 2.5.0 — требование almanac; если AGP/Compose не совместимы, допустимо 2.4.x при условии
-компиляции исходников almanac в составе app. Решение фиксируется в M1 и в README.
+Все версии — кандидаты на EXP-01; после EXP-01 фиксируются в `libs.versions.toml` и Gradle Wrapper.
+Динамические версии (`3.0.x`, `latest.release`, `+`) запрещены.
 
-## 3. Пакеты
+AGP 9 включает поддержку Kotlin сам: `org.jetbrains.kotlin.android` не подключать. Связка
+AGP / Gradle / Compose compiler / KSP / Room 3 — кандидат, пока не пройден EXP-01. AGP 9.5 и
+Gradle 9.9 лежат вне полностью поддерживаемого диапазона Kotlin 2.5.0.
+
+## 3. Модули и пакеты
 
 ```
-ru.titeha.svetoplan
-├── app/                  App, AppContainer (ручной DI), MainActivity
-├── ui/theme/             цвета, типографика, темы (dark/light/red)
-├── core/
-│   ├── model/            GeoPoint, SkyPosition, SunEvents, MoonInfo, PlanDraft...
-│   ├── astro/            Ephemeris interface + AlmanacEphemeris
-│   ├── calc/             Exposure, NdFilter, Dof, Fov, Npf, Timelapse, Flash, Shadow
-│   └── geo/              GeoMath, AlignmentSearch
-├── data/                 Room entities/DAO, repositories, JSON export/import, DataStore
-├── feature/
-│   ├── now/              «Сейчас»
-│   ├── planner/          карта, таймлайн, поиск ракурса
-│   ├── ar/               AR-визир
-│   ├── calc/             экраны калькуляторов, таймер ND
-│   ├── saved/            места и планы
-│   └── settings/         настройки, диагностика, о приложении
-└── platform/
-    ├── location/         LocationManager
-    ├── sensors/          ориентация, компас, склонение
-    ├── camera/           CameraX
-    ├── map/              osmdroid
-    ├── billing/          RuStore Billing / fake
-    ├── notifications/    AlarmManager, BootReceiver
-    └── widget/           AppWidgetProvider
+:core  (Kotlin/JVM: без android.*, UI, сети и платформенных API)
+  ru.titeha.svetoplan.core/
+    model/     GeoPoint, Elevation, SkyPosition, SunEvents, MoonInfo, PlanDraft...
+    astro/     Ephemeris + AlmanacEphemeris
+    geo/       GeoMath (WGS84)
+    search/    AlignmentSearch
+    calc/      Exposure, NdFilter, Dof, Fov, Npf, Timelapse, Flash, Shadow
+
+:app
+  ru.titeha.svetoplan/
+    app/       App, AppContainer (ручной DI), MainActivity
+    ui/        тема и общие компоненты
+    data/      Room, DataStore, репозитории, импорт/экспорт
+    feature/   now, planner, ar, calc, saved, settings
+    platform/  location, sensors, camera, map, billing, notifications, widget
 ```
 
 ## 4. Астрономическое ядро
 
 ### 4.1. Библиотека
 
-- Репозиторий: `https://github.com/openwatersio/almanac` (MIT).
+- Репозиторий: `https://github.com/openwatersio/almanac` (MIT), версия **v0.16.0**,
+  commit `5ad5f770f23d5f4443fea8e063566976c1f585fd`.
 - Kotlin/JVM, `minSdk 26`, JDK 17 toolchain, JVM 8 bytecode, без runtime-данных и сети.
 - Кладём в `vendor/almanac` (можно git submodule), сохраняем `LICENSE`, `NOTICE`,
   `typescript/package.json`; фиксируем commit SHA в `vendor/almanac/COMMIT`.
@@ -120,35 +118,97 @@ val core = starAltAz(raDeg = 266.4167, decDeg = -29.0078, instant, observer)
 | Событие | Условие (высота центра Солнца) |
 |---|---|
 | Восход/закат | верхний край + рефракция (almanac `sunEvents`) |
-| Гражданские сумерки | −0.833°…−6° |
+| Гражданские сумерки | от восхода/заката до −6° |
 | Навигационные сумерки | −6°…−12° |
 | Астрономические сумерки | −12°…−18° |
 | Золотой час (PhotoPills) | −4°…+6° |
 | Синий час | −6°…−4° |
 | Солнечный полдень | `transit` из `sunEvents` |
 
-- Утренние окна — по событиям `rising`, вечерние — `falling`.
-- Если событие не пересекается (полярный день/ночь) — интервал `null`, UI показывает
-  «Солнце не заходит» / «Солнце не восходит»; не показывать 00:00 или NaN.
+- Окно — это список интервалов времени, когда высота Солнца лежит в диапазоне, а не пара
+  «утро/вечер». Алгоритм: взять все пересечения обеих границ за сутки, добавить начало и конец
+  суток, оставить отрезки, где высота в середине отрезка внутри диапазона. Интервалов может быть
+  0, 1 или 2; интервал может переходить через полночь.
+- Пример: Мурманск, 21.12 — Солнце поднимается выше −4°, но не достигает +6°: золотой час идёт
+  непрерывно примерно 11:11–14:21 MSK. Белые ночи — синий/золотой интервал через полночь.
+- Подписи «восход не наступает» и «золотого часа нет» независимы. Пустой список — это
+  «сегодня не бывает»; не показывать 00:00 или NaN.
 - Настройка «определение золотого часа: PhotoPills / классическое (0°…+6°)»; по умолчанию
   PhotoPills.
 - Восход/закат для высоких широт: almanac может вернуть пустой список пересечений — это норма,
   не ошибка.
 
+**Определения углов (по `almanac/docs/CONTRACT.md`).** Уже известно и не требует EXP-02:
+
+- `sunAltAz` / `moonAltAz` — **видимая (рефрактированная)** топоцентрическая высота;
+  `moonAltAz` учитывает параллакс.
+- `sunEvents`: `rise`/`set` — **нерефрактированный геометрический центр** пересекает
+  `horizonDip − (34′ + полудиаметр Солнца)`; `civilDawn/Dusk`, `nautical*`, `astro*` — центр
+  `−6/−12/−18°` без рефракции; `transit` — верхняя кульминация.
+- `sunAltitudeEvents` — **нерефрактированный геометрический центр** без `horizonDip`. Поэтому
+  границы золотого и синего часа, посчитанные через него, — геометрические.
+- `moonEvents` — видимый верхний край с рефракцией, параллаксом и полудиаметром.
+
+Правило: пороги золотого/синего часа считаем по геометрической высоте (как `sunAltitudeEvents`);
+в AR и на экранах «видимое положение» показываем по `sunAltAz` (рефрактированная). Разницу у
+горизонта (до ~34′) не смешивать; если в UI сравниваются два угла — только одинаковой модели.
+EXP-02 проверяет Android-сборку, точность и размер библиотеки, а не определения углов.
+Реальный горизонт (горы, деревья, здания) в v1.0 не учитывается.
+
+**Подписи в полярных условиях.** Если за сутки нет восхода, интервал «−4°…+6°» подписывается
+как «Солнце низко, диапазон золотого часа; прямого света нет», а не как обычный золотой час.
+Число интервалов не ограничено.
+
 ### 4.4. Точность
 
 - Восход/закат/сумерки/золотой/синий час: ±2 мин (UI показывает минуты; секунды не нужны).
 - Азимут/высота: ±0.5° (внутри — double, показываем 0.1°).
-- Проверка: fixtures almanac (JPL Horizons, USNO, Espenak) + 6 контрольных точек:
+- Fixtures almanac не являются независимым эталоном для самой библиотеки. Проверка: они плюс
+  независимый источник с тем же определением события; 6 контрольных точек:
   Москва, Сочи, Мурманск (полярный день), Норильск, Владивосток, Калининград; 21.03, 21.06,
   21.09, 21.12. Эталон — timeanddate/NOAA/USNO; расхождения фиксировать в тесте.
 
 ### 4.5. Часовые пояса
 
-- В v1.0: `ZoneId.systemDefault()` для устройства; для чужой точки — ручной выбор смещения
-  UTC (например, `UTC+7`) и сохранение строки `zoneId`/`utcOffsetMin` в плане.
-- Автоматический подбор часового пояса по координатам — v1.1 (нужна база или сеть).
-- Все расчёты — в UTC; отображение — в выбранном поясе.
+- Момент времени — `Instant` (UTC). Дата плана — `LocalDate` в поясе места.
+- В месте и плане хранится IANA `ZoneId`. Пояс устройства — только значение по умолчанию.
+- Пользователь выбирает город/регион из встроенной офлайн-таблицы `city → ZoneId` (РФ/СНГ,
+  ~100 строк в assets); для остальных — поиск по `ZoneId.getAvailableZoneIds()` и смещению.
+  Определение пояса по координатам требует отдельной базы границ и в v1.0 не обещается.
+- Минимум для v1.0 (полный список — в assets, здесь пример):
+
+| Город | ZoneId | Стандартное смещение |
+|---|---|---|
+| Москва, Санкт-Петербург, Сочи, Мурманск | `Europe/Moscow` | UTC+3 |
+| Калининград | `Europe/Kaliningrad` | UTC+2 |
+| Самара | `Europe/Samara` | UTC+4 |
+| Саратов | `Europe/Saratov` | UTC+4 |
+| Екатеринбург | `Asia/Yekaterinburg` | UTC+5 |
+| Омск | `Asia/Omsk` | UTC+6 |
+| Новосибирск | `Asia/Novosibirsk` | UTC+7 |
+| Красноярск, Норильск | `Asia/Krasnoyarsk` | UTC+7 |
+| Иркутск | `Asia/Irkutsk` | UTC+8 |
+| Якутск | `Asia/Yakutsk` | UTC+9 |
+| Владивосток | `Asia/Vladivostok` | UTC+10 |
+| Магадан | `Asia/Magadan` | UTC+11 |
+| Южно-Сахалинск | `Asia/Sakhalin` | UTC+11 |
+| Петропавловск-Камчатский | `Asia/Kamchatka` | UTC+12 |
+| Анадырь | `Asia/Anadyr` | UTC+12 |
+| Минск | `Europe/Minsk` | UTC+3 |
+| Алматы | `Asia/Almaty` | UTC+5 |
+| Тбилиси | `Asia/Tbilisi` | UTC+4 |
+| Ереван | `Asia/Yerevan` | UTC+4 |
+| Баку | `Asia/Baku` | UTC+4 |
+| Ташкент | `Asia/Tashkent` | UTC+5 |
+| Бишкек | `Asia/Bishkek` | UTC+6 |
+| Душанбе | `Asia/Dushanbe` | UTC+5 |
+
+  Смещения в таблице — стандартные; для зон с DST (например, `Europe/Berlin`, `Europe/Chisinau`)
+  правила берутся из `ZoneId`, а не из таблицы.
+- Несуществующее локальное время (перевод вперёд) сдвигается вперёд; при повторяющемся берётся
+  более раннее смещение — это стандартное поведение `ZonedDateTime.of`; UI это помечает.
+- Тесты: чужой пояс, сутки в 23 и 25 часов (например, `Europe/Berlin`), открытие плана на
+  устройстве с другим поясом.
 
 ## 5. Млечный Путь
 
@@ -162,65 +222,70 @@ val core = starAltAz(raDeg = 266.4167, decDeg = -29.0078, instant, observer)
 
 ## 6. Геодезия и поиск ракурса
 
-### 6.1. Формулы
+### 6.1. Единый расчётный контракт
 
-- Расстояние (haversine):
-  `d = 2R·asin(√(sin²(Δφ/2) + cosφ₁·cosφ₂·sin²(Δλ/2)))`, `R = 6 371 000 м`.
-- Азимут камера→объект:
-  `θ = atan2(sinΔλ·cosφ₂, cosφ₁·sinφ₂ − sinφ₁·cosφ₂·cosΔλ)`, нормализовать в `[0, 360)`.
-- Угол места объекта:
-  `h = (subjectGroundM + subjectHeightM) − (cameraGroundM + eyeHeightM)`;
-  `alt = atan2(h − d²/(2R), d)`; для `d < 1 км` кривизной можно пренебречь.
-- Точка на расстоянии `d` по азимуту `θ` — стандартная формула destination point (для конца тени).
+- Расстояние и начальный азимут — только обратная геодезическая задача на WGS84, алгоритм Karney
+  (`net.sf.geographiclib:GeographicLib-Java`, MIT; новая зависимость, D-02). Тот же алгоритм
+  (прямая задача) даёт конец тени. Haversine и сферические формулы в расчётах не используются.
+- Азимут нормализуется в `[0, 360)`. Если точки ближе 1 м, азимут и угол места не определены.
+- **Высоты** хранятся с источником: `gps`, `manual`, `dem`, `unknown`. `Location.getAltitude()` —
+  высота над эллипсоидом WGS84, карты и DEM дают высоту над уровнем моря; не смешивать. На
+  Android 14+ есть `AltitudeConverter`. Высота объекта из высоты камеры не подставляется.
+- `h = (subjectGroundM + subjectHeightM) − (cameraGroundM + eyeHeightM)`.
+- `geometricElevation = atan2(h − d²/(2R), d)` — только кривизна Земли.
+- `apparentElevation = atan2(h − (1 − k)·d²/(2R), d)`, `k = 0.13` — оценка со стандартной
+  земной рефракцией; зависит от погоды. С видимой высотой светила сравнивается именно она,
+  в UI помечается «оценка».
 
 ### 6.2. Алгоритм AlignmentSearch
 
-Вход:
-
 ```kotlin
 data class AlignmentRequest(
-  val camera: GeoPoint, val cameraGroundM: Double, val eyeHeightM: Double,
-  val subject: GeoPoint?, val subjectGroundM: Double, val subjectHeightM: Double,
+  val camera: GeoPoint, val cameraGroundM: Double?, val eyeHeightM: Double,
+  val subject: GeoPoint?, val subjectGroundM: Double?, val subjectHeightM: Double,
   val targetAzimuthDeg: Double?, val targetAltitudeDeg: Double?,
   val body: Body,                 // SUN, MOON, MILKY_WAY
-  val dateFrom: LocalDate, val dateTo: LocalDate,
-  val toleranceAzDeg: Double = 1.0,
-  val minBodyAltDeg: Double = -6.0, val maxBodyAltDeg: Double = 30.0
+  val dateFrom: LocalDate, val dateTo: LocalDate, val zoneId: ZoneId,
+  val toleranceAzDeg: Double = 0.5, val toleranceAltDeg: Double = 0.5,
+  val minBodyAltDeg: Double = -1.0, val maxBodyAltDeg: Double = 15.0
 )
-data class AlignmentHit(val instant: Instant, val azErrDeg: Double, val altErrDeg: Double,
+data class AlignmentHit(val instant: Instant, val separationDeg: Double,
+                        val azErrDeg: Double, val altErrDeg: Double,
                         val bodyAltDeg: Double, val bodyAzDeg: Double, val moonFraction: Double?)
 ```
 
-- Если `subject != null`: `targetAzimuth = bearing(camera, subject)`,
-  `targetAltitude = elevationAngle(camera, subject)`.
-- Если `subject == null`: нужны `targetAzimuthDeg` и `targetAltitudeDeg` (пользователь задал).
-- Для каждого дня диапазона:
-  1. Взять локальное окно суток в `zoneId`, перевести в UTC.
-  2. Для SUN/MOON — отфильтровать моменты, когда светило выше `minBodyAltDeg`; для MILKY_WAY —
-     когда Солнце < −18° и ядро выше 0°.
-  3. Грубый шаг 60 с: вычислить `az, alt`; `err = |Δaz| + |Δalt|` (Δaz — кратчайшая дуга).
-  4. Найти локальный минимум; уточнить тернарным поиском/бисекцией в окне ±90 с до 1 с.
-  5. Если `|Δaz| ≤ toleranceAz && |Δalt| ≤ toleranceAlt` (по умолчанию 1°) — добавить.
-- Сортировка по `err`; вернуть топ-20 (или все, до 50).
-- Для MILKY_WAY цель — ядро Галактики (`starAltAz`), а не Солнце/Луна.
-- Производительность: 365 дней × 1440 минут = 525 600 вызовов; almanac быстрый, но на телефоне
-  это может быть 2–10 с. Оптимизации: шаг 2 мин + уточнение; ранний выход по дню, где ошибка
-  заведомо велика; запуск в `Dispatchers.Default`; прогресс `Flow<Int>`; отмена.
-- Точность: результат должен совпадать с «грубым» перебором 1 с в пределах ±2 с по времени.
+- Цель: из `subject` (азимут и `apparentElevation`) или заданная вручную. Без высот и без ручного
+  угла поиск не запускается, UI объясняет причину.
+- Целевая функция — угол между единичными векторами ENU:
+  `atan2(|u × v|, u · v)`. Она не ломается на 359°→0° и у зенита.
+- Сутки — от начала местного дня до начала следующего в `zoneId` (23–25 часов).
+- Грубый проход с шагом 60 с; каждый локальный минимум берётся в скобки соседними отсчётами и
+  уточняется методом Брента. Бисекция применяется только для границ диапазона высот.
+- После уточнения отдельно проверить оба допуска; азимут нормализовать в `[-180, 180]`.
+  При высоте цели выше 80° азимутальный допуск не применяется, только угловое расстояние.
+- MILKY_WAY: только когда Солнце ниже −18°.
+- Дубли на границах суток объединять; сортировать по угловому расстоянию, топ-20.
+- `Dispatchers.Default`, прогресс, отмена. 365 дней ≤ 5 с — цель, замерить на названном
+  устройстве (D-05). Эталон проверки — перебор с шагом 1 с на коротких окнах.
 
 ## 7. Тени
 
-- Для высоты светила `alt > 0`:
-  - коэффициент `r = 1 / tan(alt)` (в градусах: `tan(Math.toRadians(alt))`);
-  - длина `L = h · r`;
-  - азимут тени `azShadow = (azBody + 180) mod 360`.
-- `alt ≤ 0` — тени нет; `alt > 85°` — тень под объектом (L < 0.09·h).
-- Луна: если `moonAlt > 0` и `moonFraction ≥ 0.1`; иначе — «лунного света мало».
-- На карте: конец тени = destination(cameraOrSubject, L, azShadow); линия и маркер; подпись.
+- Модель: вертикальный объект на горизонтальной плоскости. Уклоны и рельеф не учитываются,
+  это написано в UI.
+- `L = h / tan(alt)`, азимут тени `(azBody + 180) mod 360`, конец тени — прямая геодезическая
+  задача от объекта.
+- `alt ≤ 0` — не рассчитывается. `0 < alt < SHADOW_UNSTABLE_BELOW_DEG` (UI-константа, по
+  умолчанию 3°) — «очень длинная, оценка неустойчива» без точной цифры. `alt > 85°` — «под
+  объектом» (порог интерфейса, не физики).
+- Луна: при `moonAlt > 0` направление и длина считаются всегда; отдельно оценка заметности по
+  высоте и фазе с оговоркой, что облачность и засветка неизвестны. Порог по освещённости —
+  только подсказка, не обещание тени.
 - В AR: стрелка азимута тени; длина в метрах.
-- «Подсветка рельефа» v1.0 — только визуально в AR (траектория Солнца поверх силуэта).
-  DEM-горизонт — v1.1: `HorizonProfile` интерфейс, шаг по азимуту 1°, высота горизонта из
-  тайлов SRTM 30 м; проверка `sunAlt > horizonAlt`. Не тащить DEM в v1.0.
+- «Подсветка рельефа» v1.0 — только визуально в AR.
+- v1.1: `HorizonProvider` возвращает профиль горизонта с указанием источника и качества: DEM или
+  ручные замеры пользователя. Кандидат DEM — Copernicus GLO-30 (SRTM не покрывает севернее
+  60° с. ш.). Это модель поверхности (с лесом и домами) с шагом 30 м: точность горизонта не
+  обещать до полевой проверки (EXP-09).
 
 ## 8. Калькуляторы
 
@@ -251,7 +316,7 @@ data class AlignmentHit(val instant: Instant, val azErrDeg: Double, val altErrDe
 - `s` — дистанция фокусировки, мм; `f` — фокусное, мм; `N` — диафрагма.
 - CoC по умолчанию: полный кадр 0.030 мм; APS-C 0.020; MFT 0.015; 1" 0.011; телефон —
   по размеру сенсора (или 0.006). Дать пресеты и ручной ввод.
-- Пример: 50 мм, f/8, 5 м, c = 0.03 → H ≈ 10.47 м; near ≈ 3.39 м; far ≈ 9.71 м.
+- Пример: 50 мм, f/8, 5 м, c = 0.03 → H ≈ 10.47 м; near ≈ 3.39 м; far ≈ 9.53 м.
 - Макро — v1.1 (эффективная диафрагма, увеличение).
 
 ### 8.4. FoV и кроп
@@ -280,7 +345,7 @@ data class AlignmentHit(val instant: Instant, val azErrDeg: Double, val altErrDe
 - `GN = N · d` (ISO 100); `d = GN / N`; `GN_iso = GN · sqrt(ISO / 100)`.
 - Пример: GN 40, f/8 → 5 м при ISO 100.
 
-### 8.8. Дифракция (P0, Pro)
+### 8.8. Дифракция (P0)
 
 - Диаметр диска Эйри `D = 2.44 · λ · N` (λ = 550 нм → 0.00055 мм); сравнить с шагом пикселя.
 - «Дифракционно ограниченная» диафрагма — где `D > 2·p`; показать предупреждение.
@@ -297,7 +362,14 @@ data class AlignmentHit(val instant: Instant, val azErrDeg: Double, val altErrDe
 - Основной датчик: `Sensor.TYPE_ROTATION_VECTOR` (частота `SENSOR_DELAY_GAME`).
 - Матрица: `SensorManager.getRotationMatrixFromVector(R, values)`.
 - Для портрета/ландшафта — `remapCoordinateSystem` под `Display.getRotation()`.
-- `SensorManager.getOrientation(R, orientation)` → azimuth (магнитный), pitch, roll.
+- Проекцию строить прямо по матрице поворота, а не по углам `getOrientation`: когда телефон
+  смотрит в горизонт, углы Эйлера нестабильны. `getOrientation` — только для подписи азимута,
+  после `remapCoordinateSystem(R, AXIS_X, AXIS_Z, …)`.
+- Ручная поправка компаса: пользователь наводит перекрестие на видимое Солнце/Луну или
+  ориентир с известным азимутом и нажимает «Совместить»; смещение сохраняется на сессию.
+  Предупреждать: не смотреть на Солнце через оптику.
+- Системы координат (ENU, устройство, камера, экран) и направление матриц записать в ADR
+  до кода; сверить знаки склонения, remap и `Display.getRotation()`.
 - Магнитное склонение: `GeomagneticField(lat, lon, alt, time).declination`; добавить к
   магнитному азимуту (проверить знак на тестах).
 - Сглаживание: экспоненциальный фильтр `α = 0.15` по кватерниону/углам; не сглаживать
@@ -310,7 +382,8 @@ data class AlignmentHit(val instant: Instant, val azErrDeg: Double, val altErrDe
 
 - CameraX `PreviewView` + `ProcessCameraProvider`; задняя камера; без ARCore.
 - FOV: `CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS` +
-  `SENSOR_INFO_PHYSICAL_SIZE`; горизонтальный FOV = `2·atan(sensorWidth/(2f))`; fallback 60°.
+  `SENSOR_INFO_PHYSICAL_SIZE`; горизонтальный FOV = `2·atan(sensorWidth/(2f))`; fallback 60°. Учесть обрезку превью под
+  экран и поворот сенсора в портрете; дать ручную подстройку FOV.
 - Разрешение preview — 720p/1080p; не гонять 4K.
 - Разрешение CAMERA — runtime; отказ → экран-заглушка.
 
@@ -334,30 +407,30 @@ data class AlignmentHit(val instant: Instant, val azErrDeg: Double, val altErrDe
 
 ## 10. Карта
 
-- osmdroid 6.1.x; `TileSourceFactory.MAPNIK`; `Configuration.getInstance().userAgentValue =
-  "ru.titeha.svetoplan/<version> (<contact>)"`.
-- `MapView` в Compose через `AndroidView`; `setMultiTouchControls(true)`;
-  `setTilesScaledToDpi(true)`; кнопка «север»; масштабная линейка.
-- Маркеры: камера (иконка фотоаппарата/точка), объект (флажок), конец тени (полупрозрачный).
-- Линии: `Polyline`/`Polygon`; цвета: Солнце — оранжевый, Луна — голубой, тень — серый,
-  камера→объект — белый пунктир.
-- Кэш тайлов: стандартный `osmdroid` кэш; ограничить размер; кнопка «Очистить кэш».
-- Офлайн MBTiles — v1.1: `MapTileFileArchiveProvider`/архив; выбор файла через SAF; проверить
-  API 6.1.x. В v1.0 — кэш и работа без сети на уже загруженных тайлах.
-- Политика OSM: не качать массово; уважать `User-Agent`; атрибуция «© OpenStreetMap contributors»
-  всегда на карте и в «О приложении».
-- Яндекс/2ГИС карты в v1.0 не подключать (лицензии/ключи/зависимости).
+- MapLibre Native Android. osmdroid не используем: репозиторий архивирован 20.11.2024.
+- `MapView` в Compose через `AndroidView`; кнопка «север», масштабная линейка.
+- Маркеры: камера, объект (флажок), конец тени. Линии: Солнце — оранжевый, Луна — голубой,
+  тень — серый, камера→объект — белый пунктир (слои GeoJSON).
+- Источник тайлов — за интерфейсом `MapTileProvider`, URL стиля не зашит намертво. Поставщика
+  выбрать до M3 и проверить: условия для коммерческого приложения, офлайн, доступность из РФ.
+  Кандидаты для EXP-03: OpenFreeMap (бесплатные векторные тайлы OSM), Protomaps/PMTiles
+  (самостоятельный хостинг), MapTiler (ключ/тариф). Решение — только после проверки условий.
+- `tile.openstreetmap.org` годится только для разработки: нет SLA, офлайн-загрузка и предзагрузка
+  запрещены, нужны свой User-Agent, кэш по заголовкам и видимая атрибуция.
+- Офлайн — PMTiles (v1.1), файл через SAF или своя раздача.
+- Атрибуция «© OpenStreetMap contributors» всегда на карте и в «О приложении».
+- Яндекс/2ГИС карты в v1.0 не подключать.
 
 ## 11. Геолокация
 
-- `LocationManager` (GPS + NETWORK + PASSIVE), `getLastKnownLocation` для старта.
-- `requestLocationUpdates(minTimeMs = 1000, minDistanceM = 1f, listener)`; при уходе в фон —
-  остановить (если не нужна запись трека; трек не нужен).
-- Разрешения: `ACCESS_COARSE_LOCATION` и `ACCESS_FINE_LOCATION`; запрос при первом действии,
-  объяснение до запроса; при отказе — ручной ввод/карта.
-- Высота: `Location.hasAltitude()`; иначе 0; показывать «высота неизвестна».
-- GPS выключен — предложить системные настройки, не блокировать.
-- Никакого фонового трекинга; координаты не покидают устройство.
+- `LocationManager`; для быстрого старта `getLastKnownLocation`.
+- Разовый запрос позиции по действию пользователя или при входе в сценарий. Непрерывные
+  обновления — только там, где они нужны (AR, «я на месте»), с отпиской при уходе с экрана;
+  частота и минимальное смещение — по сценарию.
+- Разрешения: COARSE и FINE; приблизительное местоположение тоже принимается. Объяснение до
+  запроса; при отказе — ручной ввод и карта.
+- Высота: см. §6.1; если её нет — «высота неизвестна», а не 0.
+- Никакого фонового трекинга.
 
 ## 12. Данные
 
@@ -382,7 +455,8 @@ data class PlanEntity(
   val eyeHeightM: Double,
   val subjectLat: Double?, val subjectLon: Double?,
   val subjectGroundM: Double?, val subjectHeightM: Double?,
-  val dateTimeUtc: Long, val zoneId: String,
+  val cameraElevationSource: String, val subjectElevationSource: String,
+  val dateTimeUtc: Long, val zoneId: String,   // IANA
   val body: String,                 // SUN | MOON | MILKY_WAY
   val notes: String,
   val createdAt: Long, val updatedAt: Long
@@ -398,7 +472,7 @@ data class CameraPresetEntity(
 ```
 
 - Room v1; `exportSchema = true`, схемы в `app/schemas`.
-- UUID строки; время — epoch millis UTC; `zoneId` — IANA или `UTC±HH:MM`.
+- UUID строки; время — epoch millis UTC; `zoneId` — только IANA.
 - Индексы: `plans(dateTimeUtc)`, `plans(locationId)`.
 - Репозитории: `LocationRepository`, `PlanRepository`, `PresetRepository`; `Flow`.
 - DataStore: тема, единицы, высота глаз, goldenHourMode, lastLocation, proEntitlement (кэш),
@@ -421,22 +495,27 @@ data class CameraPresetEntity(
 - Экспорт через `ActivityResultContracts.CreateDocument("application/json")`.
 - Импорт: `OpenDocument`, парсинг `org.json`, проверка `schema == 1`, предпросмотр количества,
   выбор «Добавить» / «Заменить»; не применять частично при ошибке.
+- До разбора: лимит размера файла, числа записей и длины строк.
+- Проверяются типы, обязательные поля, диапазоны координат и дат, версия схемы; более новая
+  схема отклоняется с понятным сообщением, неизвестные поля своей версии игнорируются.
+- Совпадающий `id`: «добавить» оставляет запись с более поздним `updatedAt`.
+- Всё в одной транзакции; «заменить» удаляет старое только после проверки всего файла.
+- Тесты: round-trip, пустой, битый, огромный файл, дубликаты, отмена.
 - Никаких сетевых загрузок.
 
 ## 13. Биллинг RuStore
 
-- Только при `HAS_BILLING=true` (BuildConfig); в debug — `FakeBilling` (мгновенно выдаёт Pro по
-  нажатию «Тестовая покупка»).
-- Товар: `pro_lifetime` (разовая покупка). Цена — в RuStore Console; UI берёт цену из продукта.
-- Поток: `BillingClient` RuStore → `queryProducts` → `purchase` → подтверждение →
-  `ProRepository.setPro(true)` + `purchaseToken` в DataStore → `restore` при старте.
-- Офлайн: если покупка уже подтверждена — доверять кэшу; при наличии сети — обновить.
-- Ошибки: отмена, нет сети, платёж отклонён — понятные сообщения; не блокировать Free.
-- Никакого Google Billing; никаких внешних ссылок на оплату.
-- **Организационно:** по данным ShiftAlarm на декабрь 2026, с 01.02.2026 RuStore Billing SDK
-  только для ИП/ООО (сверить перед запуском); до этого
-  `HAS_BILLING=false`, Free-версия. После регистрации ИП — включить флаг и товар.
-- Проверка: sandbox-аккаунт RuStore, покупка/восстановление/возврат; логи без токенов.
+- Только **Pay SDK** (`ru.rustore.sdk:pay`). BillingClient SDK отключён с 01.08.2026 — не подключать.
+- Только при `HAS_BILLING=true`; в debug — `FakeBilling`. SDK подключать отдельным build flavor,
+  чтобы бесплатная сборка не содержала его классов и разрешений.
+- Товар `pro_lifetime` (непотребляемый). Цена — из продукта. API брать из актуальной документации,
+  не из памяти модели.
+- Восстановление покупок при старте; офлайн — доверять кэшу. Учесть покупки без авторизации.
+- Pay SDK сам добавляет разрешения в манифест (в том числе Bluetooth): после подключения
+  сверить merged manifest, обновить §15 и политику конфиденциальности. Bluetooth-разрешения
+  RuStore позволяет удалить (`tools:node="remove"`), оплата продолжит работать — удаляем.
+- Монетизация доступна только ИП/ООО (с 01.02.2026).
+- Проверка: тестовые платежи RuStore, покупка/восстановление/возврат; логи без токенов.
 
 ## 14. Уведомления и виджет
 
@@ -445,11 +524,14 @@ data class CameraPresetEntity(
   `TIME_SET`, `TIMEZONE_CHANGED`; `POST_NOTIFICATIONS` (API 33+).
 - Напоминание за 15 мин до золотого часа; за 10 мин до восхода/заката (опция); лунные события —
   опция. Настройки — в DataStore.
-- **Таймер ND:** foreground service с типом `specialUse` (или `mediaPlayback` не подходит) +
-  постоянное уведомление; `WakeLock` не держать бесконечно; при завершении — звук/вибрация;
-  альтернатива — `AlarmManager` при разрешении. В v1.0 таймер работает, пока приложение живо
-  или сервис запущен; тест на Android 14+.
+- **Таймер ND:** отсчёт по `SystemClock.elapsedRealtime()`, момент окончания сохраняется. Способ
+  сигнала при выключенном экране выбирается в EXP-08: foreground service `specialUse` с
+  ограниченным по времени WakeLock либо будильник с `SCHEDULE_EXACT_ALARM` и запасным вариантом
+  при отказе. `USE_EXACT_ALARM` не объявляем: документация Android отводит его будильникам и
+  календарям. Поведение после перезагрузки: таймер отменяется, пользователь видит сообщение.
+
 - **Виджет 4×1:** `AppWidgetProvider` + `RemoteViews`; показывает ближайшее событие и время;
+  обратный отсчёт — `Chronometer` в режиме count-down (без частых обновлений);
   обновление `updatePeriodMillis = 1800000` + по изменению настроек/локации; тап → `MainActivity`.
   Без Compose для виджета (меньше размер).
 
@@ -457,14 +539,14 @@ data class CameraPresetEntity(
 
 | Разрешение | Зачем | Когда спрашиваем |
 |---|---|---|
-| `INTERNET`, `ACCESS_NETWORK_STATE` | тайлы OSM, RuStore Billing | не спрашиваем (normal); карта работает и без сети |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | тайлы OSM, RuStore Pay | не спрашиваем (normal); карта работает и без сети |
 | `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` | текущая точка, азимуты | при первом «Сейчас»/AR; можно отказаться |
 | `CAMERA` | AR-визир | при первом открытии AR |
 | `POST_NOTIFICATIONS` | напоминания | при включении уведомлений (API 33+) |
 | `VIBRATE` | таймер, напоминания | normal |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | таймер ND | при старте таймера |
 | `RECEIVE_BOOT_COMPLETED` | перепланирование напоминаний | normal |
-| `SCHEDULE_EXACT_ALARM` | не использовать в v1.0; только если решим точные напоминания | — |
+| `SCHEDULE_EXACT_ALARM`, `WAKE_LOCK` | только если их выберет EXP-08 | по решению |
 
 Нет: `READ/WRITE_EXTERNAL_STORAGE` (SAF), `ACCESS_BACKGROUND_LOCATION`, `READ_PHONE_STATE`,
 `QUERY_ALL_PACKAGES`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (только ссылка в настройки).
@@ -473,7 +555,7 @@ data class CameraPresetEntity(
 
 - Нет аккаунтов, аналитики, рекламных и crash SDK.
 - Локация/планы — только локально; экспорт — по кнопке; журнал — локальный, с очисткой.
-- Сетевые запросы: тайлы карты (если включена онлайн-карта) и RuStore Billing; всё остальное —
+- Сетевые запросы: тайлы карты (если включена онлайн-карта) и RuStore Pay; всё остальное —
   офлайн. В `core/*` нет сети.
 - Политика конфиденциальности — короткая, на русском: «данные не собираются и не передаются».
 - Разрешения объясняются до системного запроса; отказ не ломает приложение.
@@ -483,15 +565,17 @@ data class CameraPresetEntity(
 - `applicationId = "ru.titeha.svetoplan"`, `namespace` тот же; `versionCode = 1`,
   `versionName = "1.0.0"`.
 - `keystore.properties` (вне git): `storeFile`, `storePassword`, `keyAlias`, `keyPassword`;
-  release подписывается им; без файла — debug-ключ только для смоук-теста R8.
-- `isMinifyEnabled = true`, `shrinkResources = true`, proguard для Room/almanac/osmdroid/CameraX.
+  публикационный release подписывается только им. Без файла release собирается неподписанным;
+  задача публикации падает с понятной ошибкой. Перед выкладкой — `apksigner verify --print-certs`:
+  сертификат не debug.
+- `isMinifyEnabled = true`, `shrinkResources = true`, proguard для Room/almanac/MapLibre/CameraX.
 - Команды:
   - `./gradlew :app:assembleDebug`
-  - `./gradlew :app:testDebugUnitTest`
+  - `./gradlew :core:test :app:testDebugUnitTest`
   - `./gradlew :app:assembleRelease`
   - `./gradlew :app:lintRelease`
 - JDK 21; `JAVA_HOME` — JBR Android Studio (см. README ShiftAlarm).
-- Цель: base APK < 30 МБ; R8 не ломает almanac/osmdroid/CameraX (проверить на release).
+- Цель: base APK < 30 МБ; R8 не ломает almanac/MapLibre/CameraX (проверить на release).
 - `vendor/almanac` — commit SHA в `vendor/almanac/COMMIT`; лицензии в `licenses/`.
 
 ## 18. Зависимости и лицензии
@@ -499,14 +583,18 @@ data class CameraPresetEntity(
 | Зависимость | Лицензия | Зачем |
 |---|---|---|
 | `openwatersio/almanac` | MIT | астрономия |
-| osmdroid | Apache 2.0 | карта OSM |
+| GeographicLib-Java | MIT | геодезия WGS84 (D-02) |
+| MapLibre Native | BSD-2-Clause | карта OSM |
 | AndroidX / Compose / Room / DataStore / CameraX / Lifecycle | Apache 2.0 | UI, данные, камера |
-| RuStore Billing SDK | по условиям RuStore | оплата |
+| RuStore Pay SDK | по условиям RuStore | оплата |
 | OpenStreetMap data | ODbL | карта, атрибуция |
 | (Phase 2) llama.cpp | MIT | локальный ИИ |
 | (Phase 2) GGUF-модель | лицензия модели (Qwen — Apache 2.0 и т.п.) | не входит в APK |
 
 - Никаких GPL/AGPL зависимостей в APK.
+- Для каждой зависимости: точная версия, назначение, лицензия, ссылка. Список лицензий для
+  релиза строится по фактическому составу APK, включая транзитивные.
+- Лицензия MapLibre не даёт права на тайлы и стили: их условия проверяются отдельно.
 - Все лицензии — в `licenses/` и на экране «О приложении».
 - Не копировать ассеты/иконки/тексты PhotoPills, Sun Surveyor, LightPlan.
 
@@ -516,9 +604,9 @@ data class CameraPresetEntity(
 
 - `core/astro`: обёртка almanac; фикстуры; политика полярных дней; границы сумерек; часовые пояса.
 - `core/calc`: примеры из §8; граничные значения (0, отрицательные, огромные ND, деление на 0).
-- `core/geo`: haversine/азимут/угол места; destination; поиск ракурса на синтетических данных
+- `core/geo`: расстояние/азимут/угол места (WGS84); прямая задача; поиск ракурса на синтетических данных
   (Солнце на заданном азимуте).
-- Форматирование: `1/125 + 10 стопов = 8,2 с`; `1/250 + 6 = 1/4 с`; `DoF 50/8/5 ≈ 3.39–9.71 м`.
+- Форматирование: `1/125 + 10 стопов = 8,2 с`; `1/250 + 6 = 1/4 с`; `DoF 50/8/5 ≈ 3.39–9.53 м`.
 
 ### 19.2. Инструментальные
 
@@ -538,8 +626,9 @@ data class CameraPresetEntity(
 
 ### 19.4. Проверка «без Google»
 
-- `unzip -l app-release.apk | grep -E "com.google.android.gms|firebase|ar.core"` — пусто
-  (кроме допустимых AndroidX, не GMS).
+- `apkanalyzer dex packages app-release.apk` — нет `com.google.android.gms`, `com.google.firebase`,
+  `com.google.ar`; плюс проверка `./gradlew :app:dependencies`. (`unzip -l` не подходит: классы
+  лежат внутри `classes.dex`.)
 - Установка на AOSP emulator без Google APIs; запуск «Сейчас», AR, калькуляторов.
 - `aapt dump permissions` — только разрешения из §15.
 
@@ -570,9 +659,9 @@ data class CameraPresetEntity(
 
 - `AssistantEngine` интерфейс в `core/assistant` (без зависимостей): `suspend fun ask(...)`.
 - `ToolRegistry` — функции приложения, доступные ИИ (см. `04-AI-ASSISTANT.md`).
-- `HorizonProfile` — интерфейс для DEM-горизонта (v1.1).
+- `HorizonProvider` — профиль горизонта (v1.1).
 - `MapTileProvider` — абстракция тайлов (OSM/офлайн/другие источники).
-- `TimeZoneResolver` — ручной offset сейчас, база/сеть потом.
+- `TimeZoneResolver` — ручной выбор `ZoneId` сейчас, база границ потом.
 
 ## 23. Политика ИИ и оптимизации
 

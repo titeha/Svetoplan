@@ -11,7 +11,7 @@
 ```
 Ты — архитектор Android-приложений. Репозиторий W:\Projects\Android\Svetoplan.
 Прочитай README.md, docs/01-TZ.md, docs/02-TECH-SPEC.md, docs/03-PLAN-AND-ACCEPTANCE.md,
-docs/05-UI-UX.md, docs/04-AI-ASSISTANT.md.
+docs/05-UI-UX.md, docs/04-AI-ASSISTANT.md, docs/FEATURES.md, docs/DECISIONS.md.
 
 Задача: проверить ТЗ и техспецификацию на противоречия, пробелы и рискованные места.
 Код не пиши. Ничего не меняй в файлах без моей отдельной команды.
@@ -37,22 +37,23 @@ docs/05-UI-UX.md, docs/04-AI-ASSISTANT.md.
 ```
 Ты — Android-разработчик. Репозиторий W:\Projects\Android\Svetoplan.
 Сначала прочитай: AGENTS.md, README.md, docs/01-TZ.md, docs/02-TECH-SPEC.md,
-docs/03-PLAN-AND-ACCEPTANCE.md, docs/05-UI-UX.md.
+docs/03-PLAN-AND-ACCEPTANCE.md, docs/05-UI-UX.md, docs/FEATURES.md, docs/DECISIONS.md.
+Пункты OPEN не решай сам: спроси.
 
 Работай по плану, начиная с milestone M0. Один milestone за сессию.
 Перед кодом кратко подтверди, что прочитал, и назови задачи M0, которые будешь делать.
 
 Требования:
-- Kotlin + Compose Material 3, Room, один модуль :app; чистая логика в core/* без Android.
+- Kotlin + Compose Material 3, Room 3, модули :core (чистый Kotlin) и :app.
 - Никаких Google Play Services, Firebase, Google Maps, FusedLocation, ARCore, рекламы.
 - Никаких новых зависимостей без моего разрешения (кроме перечисленных в 02-TECH-SPEC.md).
 - Строки только в strings.xml (русский); идентификаторы английские.
 - Каждый подшаг — отдельный коммит (Conventional Commits).
-- После каждого шага: ./gradlew :app:testDebugUnitTest и ./gradlew :app:assembleDebug.
+- После каждого шага: ./gradlew :core:test :app:testDebugUnitTest и ./gradlew :app:assembleDebug.
 - Отчёт в конце: коммиты, команды, результаты, что не проверено, риски.
 
-Начни с M0-01 (Gradle-каркас) и M0-02 (пакеты). Если Kotlin 2.5.0 несовместим с AGP/Compose —
-остановись и предложи вариант, не меняй стек молча.
+Начни с M0-01 (сборка) и M0-02 (модули); M0 включает эксперименты EXP-01, EXP-02, EXP-05.
+Если связка версий не собирается — остановись и предложи вариант, не меняй стек молча.
 ```
 
 ---
@@ -86,7 +87,7 @@ docs/03-PLAN-AND-ACCEPTANCE.md.
 1. Все ли критерии приёмки задачи выполнены (по пунктам).
 2. Нет ли Google-зависимостей, сети в core, лишних разрешений, хардкода строк/цен.
 3. Тесты: что именно проверяют; нет ли подгонки; покрыты ли границы (0, полярка, отмена).
-4. Алгоритмы: золотой час, тени, NRF/ГРИП, поиск ракурса — по формулам §8.
+4. Алгоритмы: золотой час, тени, NPF/ГРИП, поиск ракурса — по формулам §8.
 5. Размер/производительность/утечки — если есть замеры.
 6. Файлы вне разрешённого списка, отклонения от ТЗ.
 

@@ -11,26 +11,34 @@
 3. `docs/02-TECH-SPEC.md`
 4. `docs/03-PLAN-AND-ACCEPTANCE.md`
 5. `docs/05-UI-UX.md`
+7. `docs/FEATURES.md` — функции и Free/Pro (главнее других документов)
+8. `docs/DECISIONS.md` — решения и открытые вопросы; пункт `OPEN` не решать самому
 6. `docs/04-AI-ASSISTANT.md` — только если задача про ИИ (Phase 2)
 
 Перед кодом кратко подтверди, что прочитал, и назови milestone/задачи, которые будешь делать.
 
 ## 2. Стек
 
-- Kotlin 2.5.0, AGP 8.13.x, JDK 21, Gradle wrapper.
+- Kotlin 2.5.0, AGP 9.4.1, Gradle 9.8.1 (кандидаты до EXP-01), JDK 21.
+- Встроенный Kotlin AGP 9: плагин `org.jetbrains.kotlin.android` не подключать.
 - compileSdk/targetSdk 36, minSdk 26.
-- Jetpack Compose, Material 3, Navigation Compose, Room 2.7.x, DataStore 1.1.x.
-- osmdroid 6.1.x (OSM), CameraX, `openwatersio/almanac` (MIT, `vendor/almanac`).
+- Jetpack Compose (BOM 2026.12.00), Material 3, Navigation Compose 2.10.2, Activity Compose 1.13.1,
+  Lifecycle 2.11.1, Room 3.0.3 (`androidx.room3`, KSP 2.3.16), DataStore 1.3.0.
+- MapLibre Native Android 13.8.1 (OSM), CameraX 1.7.0, `openwatersio/almanac` v0.16.0
+  (commit `5ad5f770f23d5f4443fea8e063566976c1f585fd`, MIT, `vendor/almanac`).
 - applicationId/namespace: `ru.titeha.svetoplan`.
-- Один модуль `:app`; чистая логика — в `core/*` без Android-импортов.
+- Модули: `:core` (Kotlin/JVM, без Android) и `:app`.
+- Точные версии — только в Version Catalog и Gradle Wrapper; динамические (`2.+`) запрещены.
+  Все версии выше — кандидаты EXP-01; после EXP-01 зафиксировать в `libs.versions.toml`.
 
 ## 3. Команды
 
 ```bash
+./gradlew :core:test :app:testDebugUnitTest
 ./gradlew :app:assembleDebug
-./gradlew :app:testDebugUnitTest
 ./gradlew :app:assembleRelease
 ./gradlew :app:lintRelease
+
 ```
 
 JDK 21: `JAVA_HOME` — JBR Android Studio (см. README ShiftAlarm). Не запускать сборку через
@@ -50,6 +58,8 @@ Python/батники. Не добавлять `local.properties`/`keystore.prop
 - **Не хардкодить** цену, валюту, строки интерфейса (только `strings.xml`), координаты.
 - **Не использовать** Python, `.bat`, PowerShell-скрипты в репозитории; сборка — Gradle.
 - **Не коммитить** секреты, keystore, `local.properties`.
+- **Не подписывать** release debug-ключом.
+- **Не менять** самовольно версии инструментов, поставщика карт и разрешения.
 - **Не подгонять тесты** под неверный результат; при расхождении — остановиться и объяснить.
 - **Алгоритмы и оптимизации, предложенные ИИ,** принимаются только после проверки на эталоне,
   тестов и замера до/после; LLM не используется в hot path (`02-TECH-SPEC.md` §23).
@@ -71,7 +81,7 @@ Python/батники. Не добавлять `local.properties`/`keystore.prop
 
 - Новая чистая логика — с юнит-тестами (JUnit 4).
 - Платформенное — instrumentation или ручной чек в отчёте.
-- Перед закрытием задачи: `testDebugUnitTest` зелёный, `assembleDebug` собирается.
+- Перед закрытием задачи: `:core:test` и `:app:testDebugUnitTest` зелёные, `assembleDebug` собирается.
 - Для AR/камеры/датчиков — проверка на реальном устройстве (если доступно); если нет —
   явно написать «не проверено на устройстве».
 - Критерии приёмки — в `03-PLAN-AND-ACCEPTANCE.md`; без них задача не закрыта.
@@ -89,7 +99,7 @@ Python/батники. Не добавлять `local.properties`/`keystore.prop
 
 1. Что сделано (1–3 строки).
 2. Коммиты (hash + subject).
-3. Команды и результаты (`testDebugUnitTest`: N tests, 0 failed; `assembleDebug`: OK).
+3. Команды и результаты (`:core:test`, `testDebugUnitTest`: N tests, 0 failed; `assembleDebug`: OK).
 4. Что не проверено и почему.
 5. Риски/вопросы.
 
@@ -110,4 +120,5 @@ Python/батники. Не добавлять `local.properties`/`keystore.prop
 - [ ] Критерии приёмки задачи выполнены.
 - [ ] Нет нарушений запретов §4.
 - [ ] Документы обновлены, если поведение изменилось.
+- [ ] Новые зависимости и разрешения проверены (лицензия, merged manifest).
 - [ ] Отчёт по §8.
