@@ -33,6 +33,13 @@
 
 ## M0-03b — Каркас навигации: 5 вкладок
 
+Сначала исправить замечания аудита M0-03a (подробно: `.agent/plans/audit/M0-03a-review.md`):
+- [ ] `MainActivity.kt`: убрать лишнюю вторую обёртку `MaterialTheme`/`Surface` внутри
+      `SvetoplanTheme` (Surface уже есть в теме).
+- [ ] `MainActivity.kt`: тему хранить через `rememberSaveable`, чтобы переживала поворот;
+      временный переключатель тем перенести в экран-заглушку «Ещё».
+- [ ] `AppPalettesTest.kt`: заменять `(red * 255).toInt()` на `(red * 255).roundToInt()`.
+
 Разрешённые файлы:
 - `app/src/main/java/ru/titeha/svetoplan/ui/navigation/` (новый)
 - `app/src/main/java/ru/titeha/svetoplan/feature/*/` (новые пакеты-заглушки:
