@@ -35,7 +35,7 @@ M8 — 5–7; M9 — 3–5; M10 — 10–15. Итого MVP (M0–M8): 6–8 н�
 
 | ID | Задача | Файлы | Приёмка |
 |---|---|---|---|
-| M0-01 | Gradle: версии по `02-TECH-SPEC.md` §2, Compose BOM 2026.12.00, Room 3.0.3, KSP 2.3.16, version catalog, wrapper (EXP-01) | `settings.gradle.kts`, `build.gradle.kts`, `gradle/`, `*/build.gradle.kts` | на чистом клоне проходят `:core:test`, `testDebugUnitTest`, `assembleDebug`, `assembleRelease`, `lintRelease` |
+| M0-01 | Gradle: версии по `02-TECH-SPEC.md` §2, Compose BOM 2026.12.00, Room 2.8.5 (было 3.0.3 — EXP-01), KSP 2.3.16, version catalog, wrapper (EXP-01) | `settings.gradle.kts`, `build.gradle.kts`, `gradle/`, `*/build.gradle.kts` | на чистом клоне проходят `:core:test`, `testDebugUnitTest`, `assembleDebug`, `assembleRelease`, `lintRelease` |
 | M0-02 | Два модуля `:core` и `:app`, пакеты по §3 | `core/src/main/kotlin/...`, `app/src/main/java/...` | `:core` не видит Android SDK; `:core:test` запускается отдельно |
 | M0-03 | Навигация: 5 вкладок; темы dark/light/red | `app/.../ui/`, `MainActivity.kt` | переключение вкладок, поворот, темы |
 | M0-04 | README, лицензии, `.gitignore`, `vendor/` | `README.md`, `licenses/`, `.gitignore` | в git нет ключей; без production keystore release не подписывается debug-ключом |

@@ -34,12 +34,12 @@ Services, Google Maps, FusedLocation, ARCore, Firebase, рекламные SDK.
 | Язык | Kotlin 2.5.0 (требование almanac проверить в EXP-02) |
 | AGP | 9.4.1 — верх полностью поддерживаемого диапазона для KGP 2.5.0 (8.8.2–9.4.1) |
 | Gradle | 9.8.1 — верх диапазона для KGP 2.5.0 (8.14–9.8.1) |
-| JDK | 21 (JBR от Android Studio) |
-| compileSdk / targetSdk | 36 |
+| JDK | 21 (`jvmToolchain(21)` для `:core`); запуск Gradle допускается на JBR 25.0.4.1 из Android Studio (EXP-01) |
+| compileSdk / targetSdk | 37 (минор 1, `compileSdkMinor = 1`) / 36 — Compose BOM 2026.12.00 требует compileSdk ≥ 37.1 (EXP-01) |
 | minSdk | 26 |
 | UI | Jetpack Compose, Material 3, BOM 2026.12.00 |
 | Навигация | Navigation Compose 2.10.2; Activity Compose 1.13.1; Lifecycle 2.11.1 |
-| Хранение | Room 3.0.3 (`androidx.room3`, KSP 2.3.16), DataStore 1.3.0 |
+| Хранение | Room 2.8.5 (`androidx.room`; версия 3.0.3/`androidx.room3` не существует — EXP-01), KSP 2.3.16, DataStore 1.3.0 |
 | Карта | MapLibre Native Android 13.8.1 + OpenStreetMap |
 | Камера | CameraX 1.7.0 |
 | Астрономия | `openwatersio/almanac` Kotlin/JVM, MIT, v0.16.0 (commit 5ad5f770f23d5f4443fea8e063566976c1f585fd), vendor |
@@ -574,7 +574,8 @@ data class CameraPresetEntity(
   - `./gradlew :core:test :app:testDebugUnitTest`
   - `./gradlew :app:assembleRelease`
   - `./gradlew :app:lintRelease`
-- JDK 21; `JAVA_HOME` — JBR Android Studio (см. README ShiftAlarm).
+- JDK 21 toolchain (`jvmToolchain(21)`); `JAVA_HOME` — JBR Android Studio (на машине владельца JBR 25,
+  работает — EXP-01).
 - Цель: base APK < 30 МБ; R8 не ломает almanac/MapLibre/CameraX (проверить на release).
 - `vendor/almanac` — commit SHA в `vendor/almanac/COMMIT`; лицензии в `licenses/`.
 

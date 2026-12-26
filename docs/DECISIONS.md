@@ -13,6 +13,7 @@
 | D-04 | Модули `:core` и `:app` | принято в 0.3 | чуть сложнее сборка |
 | D-05 | Бюджеты (APK < 30 МБ, старт < 2,5 с, поиск ≤ 5 с) — гипотезы до замеров | принято в 0.3 | — |
 | D-06 | FoV/кроп — Free; сохранённые планы — Free до 3, Pro без лимита; экспорт/импорт — Free | принято в 0.4 | — |
+| D-07 | Версии после EXP-01 (26.12.2026): Room `androidx.room` 2.8.5 (3.0.3/`androidx.room3` не существует); compileSdk 37.1 (`compileSdk = 37`, `compileSdkMinor = 1`), targetSdk 36; Kotlin 2.5.0 через `org.jetbrains.kotlin.plugin.compose`; `:core` — `jvmToolchain(21)` | принято владельцем | `platforms/android-37.1` нужен в SDK |
 
 ## Открытые вопросы владельцу
 
@@ -32,7 +33,7 @@
 
 | ID | Что проверить | Срок |
 |---|---|---|
-| EXP-01 | Связка Kotlin/AGP/Gradle/Compose/KSP/Room | M0: отдельно проверить `Room 3.0.3` / `androidx.room3` — координата из ИИ-обзора, не подтверждена; при расхождении стоп и вопрос владельцу |
+| EXP-01 | Связка Kotlin/AGP/Gradle/Compose/KSP/Room | **пройден 26.12.2026** — `docs/experiments/EXP-01.md`; найдено: Room 3.0.3 не существует → 2.8.5 (D-07), compileSdk 37.1, JBR 25 + `jvmToolchain(21)` |
 | EXP-02 | `almanac` на Android: сборка, точность, размер, Kotlin metadata | M0 |
 | EXP-05 | AR на двух телефонах: ошибки, дрожание, обрезка кадра, нет датчиков | M0 |
 | EXP-08 | Таймер ND: фон, Doze, разрешения, перезагрузка | до M2-08 |

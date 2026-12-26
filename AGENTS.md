@@ -19,11 +19,11 @@
 
 ## 2. Стек
 
-- Kotlin 2.5.0, AGP 9.4.1, Gradle 9.8.1 (кандидаты до EXP-01), JDK 21.
+- Kotlin 2.5.0, AGP 9.4.1, Gradle 9.8.1, JDK 21 (toolchain; JBR 25 из Android Studio годится для запуска — EXP-01).
 - Встроенный Kotlin AGP 9: плагин `org.jetbrains.kotlin.android` не подключать.
-- compileSdk/targetSdk 36, minSdk 26.
+- compileSdk 37 (минор 1, `compileSdkMinor = 1`) / targetSdk 36, minSdk 26.
 - Jetpack Compose (BOM 2026.12.00), Material 3, Navigation Compose 2.10.2, Activity Compose 1.13.1,
-  Lifecycle 2.11.1, Room 3.0.3 (`androidx.room3`, KSP 2.3.16), DataStore 1.3.0.
+  Lifecycle 2.11.1, Room 2.8.5 (`androidx.room`, KSP 2.3.16), DataStore 1.3.0.
 - MapLibre Native Android 13.8.1 (OSM), CameraX 1.7.0, `openwatersio/almanac` v0.16.0
   (commit `5ad5f770f23d5f4443fea8e063566976c1f585fd`, MIT, `vendor/almanac`).
 - applicationId/namespace: `ru.titeha.svetoplan`.
@@ -41,7 +41,7 @@
 
 ```
 
-JDK 21: `JAVA_HOME` — JBR Android Studio (см. README ShiftAlarm). Не запускать сборку через
+JDK 21 (`jvmToolchain(21)`): `JAVA_HOME` — JBR Android Studio (на машине владельца JBR 25 — EXP-01). Не запускать сборку через
 Python/батники. Не добавлять `local.properties`/`keystore.properties` в git.
 
 ## 4. Запреты

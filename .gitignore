@@ -1,0 +1,29 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/app/build
+/core/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Подпись релиза (секреты) — не коммитить
+keystore.properties
+*.keystore
+*.jks
+
+# Локальные каталоги инструментов — не коммитить
+/.serena/
+/.claude/
+/.gigacode/
+/.pi/
+
+# .agent: в git идут только планы и рабочие материалы
+/.agent/*
+!/.agent/plans/
+.agent/**/*.log
+.agent/**/*.tmp
