@@ -35,6 +35,7 @@ Services, без рекламы и подписок.
 | [docs/05-UI-UX.md](docs/05-UI-UX.md) | Экраны, навигация, темы, тексты, пустые состояния |
 | [docs/FEATURES.md](docs/FEATURES.md) | Единственный источник правды: функции, версии, Free/Pro |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Решения, открытые вопросы, эксперименты |
+| [docs/DECISIONS-LOG.md](docs/DECISIONS-LOG.md) | Журнал принятых решений: дата, почему, отклонённые альтернативы |
 | [docs/08-CHANGES-0.4.md](docs/08-CHANGES-0.4.md) | Что изменено в ревизии 0.4 |
 | [docs/09-REVIEW-RESPONSE-0.4.md](docs/09-REVIEW-RESPONSE-0.4.md) | Ответ DeepSeek на сводный обзор v0.2 (история) |
 | [docs/10-TEAM.md](docs/10-TEAM.md) | Архитектор, исполнители, ревьюеры и распределение по milestone |
