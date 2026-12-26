@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="app_name">Светоплан</string>
+  <string name="theme_dark">Тёмная</string>
+  <string name="theme_light">Светлая</string>
+  <string name="theme_red">Красная (ночь)</string>
+  <string name="theme_current">Тема: %1$s</string>
 </resources>
