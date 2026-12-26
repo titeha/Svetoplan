@@ -36,6 +36,7 @@ Services, без рекламы и подписок.
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Решения, открытые вопросы, эксперименты |
 | [docs/08-CHANGES-0.4.md](docs/08-CHANGES-0.4.md) | Что изменено в ревизии 0.4 |
 | [docs/09-REVIEW-RESPONSE-0.4.md](docs/09-REVIEW-RESPONSE-0.4.md) | Ответ DeepSeek на сводный обзор v0.2 (история) |
+| [docs/10-TEAM.md](docs/10-TEAM.md) | Архитектор, исполнители, ревьюеры и распределение по milestone |
 
 ## Принятые решения
 

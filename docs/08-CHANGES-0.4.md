@@ -14,6 +14,7 @@
 | Free/Pro | `docs/FEATURES.md`, `docs/DECISIONS.md` | FoV/кроп — Free; сохранённые планы — Free до 3, Pro без лимита; экспорт/импорт — Free. O-2 закрыт, добавлено D-06. |
 | Карта | `docs/02-TECH-SPEC.md` §10 | Кандидаты для EXP-03: OpenFreeMap, Protomaps/PMTiles (self-host), MapTiler. Решение — после проверки условий и доступности из РФ. |
 | Геодезия-зависимость | `docs/DECISIONS.md` D-02 | Karney/GeographicLib-Java принят; размер и лицензия проверяются в EXP-01. |
+| Команда | `docs/10-TEAM.md` | Архитектор — облачный Qwen4; ревьюер — deepseek-v4.1-flash; исполнители — Qwen4-35B-A3B, DeepSeek-V4-Flash, GLM-5.3-Flash; математик — Qwen3.8-27B; UI — Qwen3-VL-30B-A3B. |
 
 ## Что удалено
 
