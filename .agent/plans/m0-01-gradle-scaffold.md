@@ -26,12 +26,12 @@
 
 | ID | Действие | Проверка | Статус |
 |---|---|---|---|
-| S1 | Уточнить у владельца версию Room (2.8.5 или 2.7.x), зафиксировать в DECISIONS | владелец ответил | blocked |
-| S2 | Каркас: wrapper 9.8.1, settings/build .kts, catalog, модули `:core`/`:app` по §3, версии §2 | `gradlew help` | pending |
-| S3 | Минимальный код: заготовка приложения и по тесту в `:core` и `:app` | `gradlew :core:test :app:testDebugUnitTest` | pending |
-| S4 | Отчёт `docs/experiments/EXP-01.md` (версии, Room, JBR 25, доступность репозиториев) | файл есть, факты совпадают | pending |
-| S5 | `assembleDebug`, `assembleRelease` (без подписи), `lintRelease` | выводы команд | pending |
-| S6 | Коммит `build: add Gradle scaffold (M0-01, M0-02, EXP-01)` | `git status` чист | pending |
+| S1 | Уточнить у владельца версию Room (2.8.5 или 2.7.x), зафиксировать в DECISIONS | владелец ответил | done: 2.8.5 (D-07) |
+| S2 | Каркас: wrapper 9.8.1, settings/build .kts, catalog, модули `:core`/`:app` по §3, версии §2 | `gradlew help` | done |
+| S3 | Минимальный код: заготовка приложения и по тесту в `:core` и `:app` | `gradlew :core:test :app:testDebugUnitTest` | done: 2 + 1 тест |
+| S4 | Отчёт `docs/experiments/EXP-01.md` (версии, Room, JBR 25, доступность репозиториев) | файл есть, факты совпадают | done |
+| S5 | `assembleDebug`, `assembleRelease` (без подписи), `lintRelease` | выводы команд | done: все BUILD SUCCESSFUL, debug APK 13,75 МБ |
+| S6 | Коммит `build: add Gradle scaffold (M0-01, M0-02, EXP-01)` | `git status` чист | done: 7008dca |
 
 ## Definition of Done (M0-01/M0-02)
 
