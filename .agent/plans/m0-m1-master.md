@@ -81,19 +81,29 @@ M1-03 → M1-06 → M1-04a → M1-04b → M1-04c → M1-05 → M1-07 → M1-08 �
 `assembleDebug`, `assembleRelease`, `lintRelease`), сверка `FEATURES.md`, README, DECISIONS,
 отчётов EXP-02/EXP-05, ручной чек-лист на устройстве/эмуляторе, итоговый вердикт владельцу по §8.
 
-## 6. Маршрутизация моделей (рекомендация; профиль — проектная команда `docs/10-TEAM.md`)
+## 6. Маршрутизация моделей (фактические файлы на 26.12.2026; рекомендация)
 
-Каталог `~/.agentconfig/model-routing.json`: профиль `cloud` (qwen3.8-max, qwen3.8-flash,
-deepseek-v4-flash — все `qualified=false`, триал); локальные записи `runtimeStatus: unbound`.
-Поэтому ID исполнителей — из `docs/10-TEAM.md`, не из каталога; до первого успешного прогона
-считать их «квалифицированными на пробу».
+Проверено: `G:\Models` и `W:\Models`. Каталог `~/.agentconfig/model-routing.json` (профиль `cloud`)
+все облачные записи помечает `qualified=false`; локальные записи в нём `unbound`. Поэтому ID ниже —
+фактические GGUF-файлы + роли из `docs/10-TEAM.md`, до первого прогона считать «на пробу».
+Один большой локальный сервер за раз (64 ГБ RAM / 28 ГБ VRAM); перед сменой модели — остановить
+предыдущую (`10-TEAM.md` §4.2). Контекст исполнителю — 128k.
 
-| Шаги | Тип/риск | Исполнитель | Ревью | Проверка | Стоп/эскалация |
+| Шаги | Тип/риск | Исполнитель (путь к GGUF) | Ревью | Проверка | Стоп/эскалация |
 |---|---|---|---|---|---|
-| M0-03a/b, M0-04, M0-05, M1-05, M1-07 | routine | Ornith-1.5-35B-A3B | GLM-4.7-Flash + аудит планировщика | build + tests + diff | не собирается / тронут build-файлы |
-| M0-07a/b/c, M1-02a/b/c, M1-03, M1-08 | standard / high | Ornith-1.5-35B-A3B; математика — Qwen3.8-27B | GLM-4.7-Flash, архитектор Qwen3.8-Flash-Next | §14.1 эталоны ±2 мин; EXP-02 | расхождение > допуска; metadata Kotlin; размер |
-| M1-04a/b/c, M1-06 | standard | Ornith-1.5-35B-A3B | GLM-4.7-Flash + визуальный критик Qwen4-35B | build + unit + скриншот | утечка состояния, строки в коде |
-| M0-06a/b | standard | Ornith-1.5-122B (fallback 35B) | GLM-4.7-Flash (+ визуал) | сборка + ручной прогон владельца | нет датчиков/камеры, краш |
+| M0-03a/b, M0-04, M0-05, M1-05, M1-07 | routine | `G:\Models\bartowski\Ornith-1.5-9B\Ornith-1.5-9B-Q8_0.gguf` (8,9 ГБ) или `...\Ornith-1.5-35B-A3B-GGUF\Ornith-1.5-35B-A3B-Q6_K_L.gguf` (28,7 ГБ) | `G:\Models\lmstudio-community\GLM-4.7-Flash-GGUF\GLM-4.7-Flash-Q8_0.gguf` + аудит планировщика | build + tests + diff | не собирается / тронут build-файлы |
+| M0-07a/b/c, M1-02a/b/c, M1-03, M1-08 | standard / high | `Ornith-1.5-35B-A3B-Q6_K_L.gguf`; математика эталонов — `G:\Models\unsloth\Qwen3.8-27B-GGUF\Qwen3.8-27B-UD-Q6_K_XL.gguf` (23,6 ГБ) | GLM-4.7-Flash; архитектура — `W:\Models\unsloth\Qwen3.8-Flash-Next` (CPU-разгрузка, только точечно) | §14.1 эталоны ±2 мин; EXP-02 | расхождение > допуска; metadata Kotlin; размер |
+| M1-04a/b/c, M1-06 | standard | `Ornith-1.5-35B-A3B-Q6_K_L.gguf` | GLM-4.7-Flash + визуал `W:\Models\unsloth\Qwen4-35B-A3B-Q8_0` + `mmproj-F32.gguf` (или `G:\...\Qwen3.6-35B-A3B` + mmproj) | build + unit + скриншот | утечка состояния, строки в коде |
+| M0-06a/b | standard | `W:\Models\unsloth\Ornith-1.5-122B\Ornith-1.5-122B.MXFP4_MOE.gguf` (64,9 ГБ, fallback Ornith-35B) | GLM-4.7-Flash (+ визуал) | сборка + ручной прогон владельца | нет датчиков/камеры, краш |
+
+Примечания:
+- `Ornith-1.5-35B-A3B-Q8_0.gguf` (35,2 ГБ) не помещается в 28 ГБ VRAM целиком — для этого железа
+  брать `Q6_K_L` (28,7 ГБ) с запасом под KV-cache.
+- `DeepSeek-V4-Flash` (~150 ГБ) и `GLM-5.3-Flash` (~277 ГБ) в `W:\Models` — только точечная
+  «красная команда» с CPU-разгрузкой, не для генерации кода.
+- `G:\Models\unsloth\Qwen3.5-4B-GGUF` не трогать (копия для `tibuntu`, `10-TEAM.md` §2).
+- Облачные `qwen3.8-max` / `qwen3.8-flash` / `deepseek-v4-flash` из каталога не проходили
+  квалификацию (`qualified=false`) и в этот план не включены.
 
 ## 7. Открытые вопросы
 
