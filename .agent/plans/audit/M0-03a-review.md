@@ -12,7 +12,7 @@
   §3.3 — заданные + `surfaceVariant`/`error` (в спеке не заданы, обоснованы).
 - Красная тема: тест на отсутствие синего/зелёного доминирования и белого текста — есть.
 - Типографика §3.4: headline 24 medium, titleSmall 14 medium ls 0.5, body 16/13, label 16,
-  LargeNumber 36 medium `tn11`(tab) — OK.
+  LargeNumber 36 sp medium `fontFeatureSettings = "tn01"` (tabular) — OK.
 - Самостоятельный прогон: `:core:test` 2/0, `:app:testDebugUnitTest` 7/0 (1 + 6), `assembleDebug` OK.
 
 ## Замечания (не блокирующие, исправить в M0-03b или отдельным fix-коммитом)
