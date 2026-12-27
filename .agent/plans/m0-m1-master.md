@@ -32,6 +32,7 @@
 |---|---|---|---|---|
 | M0-03a | Темы dark/light/red, `SvetoplanTheme` | — | низкий | M0-tasks.md |
 | M0-03b | Каркас навигации: 5 вкладок, заглушки экранов | M0-03a | низкий | M0-tasks.md |
+| M0-03c | Исправление замечаний аудита M0-03b (тема + layout «Ещё») | M0-03b | средний | M0-tasks.md |
 | M0-04 | README «Как собрать» + `licenses/NOTICE.md` | — | низкий | M0-tasks.md |
 | M0-05 | Instrumentation smoke-тест (компиляция) | M0-03b | низкий | M0-tasks.md |
 | M0-07a | `vendor/almanac` (исходники по SHA, LICENSE/NOTICE/COMMIT) | — | **высокий** | M0-tasks.md |

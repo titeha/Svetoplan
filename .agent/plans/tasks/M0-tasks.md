@@ -31,6 +31,31 @@
 
 ---
 
+## M0-03c — Исправление замечаний аудита M0-03b (блокирующие)
+
+Коммит: `fix(nav): wire theme state to app and fix More screen layout`
+
+Разрешённые файлы: `MainActivity.kt`, `ui/navigation/SvetoplanNavHost.kt`,
+`feature/more/MoreScreen.kt`, `feature/now/NowScreen.kt`, `feature/planner/PlannerScreen.kt`,
+`feature/ar/ArScreen.kt`, `feature/calc/CalcScreen.kt`, `ui/navigation/StubScreen.kt`.
+
+Сделать (подробно — `.agent/plans/audit/M0-03b-review.md`):
+1. Состояние темы хранить в `MainActivity`; прокинуть `theme` и `onThemeChange` через
+   `SvetoplanNavHost` в `MoreScreen` — кнопки в «Ещё» реально переключают тему всего приложения.
+2. Убрать `fillMaxSize()` внутри `Column` в `MoreScreen` (`StubHeader`, `ThemeSwitcher`) —
+   кнопки должны быть видны (прокрутка или `weight`, `fillMaxWidth`).
+3. Убрать лишнюю `Surface` в `MainActivity` внутри `SvetoplanTheme`.
+4. Поправить неточный комментарий в `SvetoplanNavHost.kt` (про `rememberSaveable`).
+5. НЕ создавать и не редактировать файлы в `.agent/plans/audit/` — это файлы планировщика.
+
+Приёмка:
+- `:core:test`, `:app:testDebugUnitTest`, `:app:assembleDebug` зелёные.
+- Интерфейс «Ещё»: кнопки тем видны и переключают всю тему (проверить на эмуляторе/устройстве,
+  иначе явно написать «не проверено на устройстве»).
+- На вкладке «Ещё» кнопки доступны сразу без прокрутки вниз по пустому экрану.
+
+---
+
 ## M0-03b — Каркас навигации: 5 вкладок
 
 Сначала исправить замечания аудита M0-03a (подробно: `.agent/plans/audit/M0-03a-review.md`):
