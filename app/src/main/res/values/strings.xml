@@ -5,4 +5,21 @@
   <string name="theme_light">Светлая</string>
   <string name="theme_red">Красная (ночь)</string>
   <string name="theme_current">Тема: %1$s</string>
+
+  <!-- Нижняя панель навигации, 5 вкладок (05-UI-UX.md §2) -->
+  <string name="nav_now">Сейчас</string>
+  <string name="nav_planner">План</string>
+  <string name="nav_ar">AR</string>
+  <string name="nav_calc">Расчёт</string>
+  <string name="nav_more">Ещё</string>
+
+  <!-- Заголовки экранов-загушек (M0-03b) -->
+  <string name="title_now">Сейчас</string>
+  <string name="title_planner">План</string>
+  <string name="title_ar">AR</string>
+  <string name="title_calc">Расчёт</string>
+  <string name="title_more">Ещё</string>
+
+  <!-- Подсказка на экране-заготовке «Ещё» -->
+  <string name="coming_soon">Раздел в разработке</string>
 </resources>

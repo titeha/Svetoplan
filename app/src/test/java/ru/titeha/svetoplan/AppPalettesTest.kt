@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import ru.titeha.svetoplan.ui.theme.AppColors
 import ru.titeha.svetoplan.ui.theme.AppPalettes
 import ru.titeha.svetoplan.ui.theme.AppTheme
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -96,10 +97,11 @@ private fun AppColors.all(): List<Color> = listOf(
 // Color.red/green/blue — встроенные Float (0..1); умножаем на 255 для сравнения с HEX.
 // Примечание: Color(0xFF000000uL) и Color(0xFF000000) дают разную альфу, поэтому
 // сравнение ведём по RGB-каналам, а не по equals у Color.
+// roundToInt вместо toInt: не теряем ±1 от Float-округления на границах диапазонов.
 private fun Color.rgb(): IntArray = intArrayOf(
-  (red * 255).toInt(),
-  (green * 255).toInt(),
-  (blue * 255).toInt(),
+  (red * 255).roundToInt(),
+  (green * 255).roundToInt(),
+  (blue * 255).roundToInt(),
 )
 
 private fun assertRgb(label: String, c: Color, r: Int, g: Int, b: Int) {
