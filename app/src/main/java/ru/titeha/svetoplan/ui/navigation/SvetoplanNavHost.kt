@@ -39,8 +39,8 @@ import ru.titeha.svetoplan.ui.theme.AppTheme
 @Composable
 fun SvetoplanNavHost(
   navController: NavHostController = rememberNavController(),
-  theme: AppTheme = AppTheme.DARK,
-  onThemeChange: (AppTheme) -> Unit = {},
+  theme: AppTheme,
+  onThemeChange: (AppTheme) -> Unit,
 ) {
   val currentEntry by navController.currentBackStackEntryAsState()
   val currentRoute = currentEntry?.destination?.route

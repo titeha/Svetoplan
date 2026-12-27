@@ -22,6 +22,37 @@ Services, без рекламы и подписок.
 Готово только ТЗ и проектные документы. Кода ещё нет, кроме каркаса сборки M0-01/M0-02
 (`:core` + `:app`, EXP-01 пройден — см. `docs/experiments/EXP-01.md`). Версия документов — 0.4 (25.12.2026).
 
+## Как собрать
+
+Сборка — только через Gradle (Gradle Wrapper). Не запускать сборку через Python-скрипты или
+`.bat`/batники: использовать `./gradlew`.
+
+### Требования
+
+- **JDK 21** (`jvmToolchain(21)`). Подходит JBR из Android Studio (на машине владельца — JBR 25,
+  работает — EXP-01). `JAVA_HOME` — JBR Android Studio.
+- **Android SDK:** `platforms/android-37.1` (обязателен — `compileSdk 37.1`, см. D-07) и
+  `build-tools`.
+- Android Studio (Beta/Canary) с вышеуказанными SDK и JBR — для запуска и отладки.
+
+### Команды
+
+```bash
+# Юнит-тесты :core и :app
+./gradlew :core:test :app:testDebugUnitTest
+
+# Отладочная сборка (APK)
+./gradlew :app:assembleDebug
+
+# Релизная сборка (нужен keystore.properties, вне git — 02-TECH-SPEC.md §17)
+./gradlew :app:assembleRelease
+
+# Линтер
+./gradlew :app:lintRelease
+```
+
+> `local.properties` (путь к SDK) и `keystore.properties` (подпись) — в git не коммитят.
+
 ## Документы
 
 | Файл | Что внутри |
