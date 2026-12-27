@@ -6,15 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -26,17 +24,25 @@ import ru.titeha.svetoplan.ui.theme.LargeNumberTextStyle
 /**
  * Экран-заготовка вкладки «Ещё» (M0-03b).
  *
- * Содержимое: заголовок раздела + «в разработке» и временный переключатель тем
- * (перенесён из `ThemeDemoScreen` по замечанию аудита M0-03a). Переключатель тем
- * удаляется в M7, когда тема будет сохраняться в DataStore.
+ * Содержимое: заголовок раздела + «в разработке» и временный переключатель тем.
+ * Состояние темы и колбэк передачи изменения держит `MainActivity` и прокидывается
+ * через `SvetoplanNavHost` — переключатель меняет тему всего приложения (M0-03c п.1),
+ * а не свой локальный вариант состояния. Переключатель тем удаляется в M7, когда тема
+ * будет сохраняться в DataStore.
  */
 @Composable
-fun MoreScreen(modifier: Modifier = Modifier) {
-  var theme by rememberSaveable { mutableStateOf(AppTheme.DARK) }
-
-  Column(modifier = modifier.fillMaxSize()) {
+fun MoreScreen(
+  current: AppTheme,
+  onThemeChange: (AppTheme) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Column(
+    modifier = modifier
+      .fillMaxSize()
+      .verticalScroll(rememberScrollState()),
+  ) {
     StubHeader(title = stringResource(R.string.title_more), modifier = Modifier.fillMaxWidth())
-    ThemeSwitcher(current = theme, onThemeChange = { theme = it })
+    ThemeSwitcher(current = current, onThemeChange = onThemeChange)
   }
 }
 
@@ -44,7 +50,7 @@ fun MoreScreen(modifier: Modifier = Modifier) {
 @Composable
 private fun StubHeader(title: String, modifier: Modifier = Modifier) {
   Box(
-    modifier = modifier.fillMaxSize().padding(16.dp),
+    modifier = modifier.fillMaxWidth().padding(16.dp),
     contentAlignment = Alignment.Center,
   ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -59,12 +65,12 @@ private fun StubHeader(title: String, modifier: Modifier = Modifier) {
   }
 }
 
-/** Временный переключатель тем (M0-03a → удалить в M7). Хранится в «Ещё», а не на главном экране. */
+/** Временный переключатель тем (M0-03a → удалить в M7). Меняет тему всего приложения через onThemeChange. */
 @Composable
 private fun ThemeSwitcher(current: AppTheme, onThemeChange: (AppTheme) -> Unit) {
   Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
     Box(
-      modifier = Modifier.fillMaxSize().padding(16.dp),
+      modifier = Modifier.fillMaxWidth().padding(16.dp),
       contentAlignment = Alignment.Center,
     ) {
       Column(

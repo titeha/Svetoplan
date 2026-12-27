@@ -24,17 +24,23 @@ import ru.titeha.svetoplan.feature.calc.CalcScreen
 import ru.titeha.svetoplan.feature.more.MoreScreen
 import ru.titeha.svetoplan.feature.now.NowScreen
 import ru.titeha.svetoplan.feature.planner.PlannerScreen
+import ru.titeha.svetoplan.ui.theme.AppTheme
 
 /**
  * Навигация: нижняя панель из 5 вкладок + NavHost (M0-03b, 05-UI-UX.md §2).
  *
  * Каждая вкладка — экран-заглушка. Выбор вкладки и стек назад сохраняются при повороте:
- * `rememberNavController()` хранит back stack через savedState, а `currentBackStackEntry`
- * читается через `currentBackStackEntryAsState()` (rememberSaveable).
+ * это делает `rememberNavController()` (nav controller держит back stack в savedState),
+ * поэтому после поворота восстанавливается та же вкладка.
+ *
+ * Тема передаётся сверху из `MainActivity`: переключатель в «Ещё» меняет тему всего
+ * приложения (M0-03c п.1), а не свой локальный вариант состояния.
  */
 @Composable
 fun SvetoplanNavHost(
   navController: NavHostController = rememberNavController(),
+  theme: AppTheme = AppTheme.DARK,
+  onThemeChange: (AppTheme) -> Unit = {},
 ) {
   val currentEntry by navController.currentBackStackEntryAsState()
   val currentRoute = currentEntry?.destination?.route
@@ -63,7 +69,7 @@ fun SvetoplanNavHost(
       composable(NavRoute.PLANNER.route) { PlannerScreen() }
       composable(NavRoute.AR.route) { ArScreen() }
       composable(NavRoute.CALC.route) { CalcScreen() }
-      composable(NavRoute.MORE.route) { MoreScreen() }
+      composable(NavRoute.MORE.route) { MoreScreen(current = theme, onThemeChange = onThemeChange) }
     }
   }
 }
