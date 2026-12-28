@@ -22,4 +22,22 @@
 
   <!-- Подсказка на экране-заготовке «Ещё» -->
   <string name="coming_soon">Раздел в разработке</string>
+
+  <!-- AR-прототип (M0-06a, 05-UI-UX.md §4.5) -->
+  <string name="ar_heading_label">Курс</string>
+  <string name="ar_heading_value">%1$d°</string>
+  <string name="ar_compass_accuracy">Компас: %1$s</string>
+  <string name="ar_accuracy_high">высокий</string>
+  <string name="ar_accuracy_medium">средний</string>
+  <string name="ar_accuracy_low">низкий</string>
+  <string name="ar_cardinal_n">С</string>
+  <string name="ar_cardinal_ne">СВ</string>
+  <string name="ar_cardinal_e">В</string>
+  <string name="ar_cardinal_se">ЮВ</string>
+  <string name="ar_cardinal_s">Ю</string>
+  <string name="ar_cardinal_sw">ЮЗ</string>
+  <string name="ar_cardinal_w">З</string>
+  <string name="ar_cardinal_nw">СЗ</string>
+  <string name="ar_unavailable_title">AR недоступен</string>
+  <string name="ar_unavailable_desc">Датчики ориентации не найдены на этом устройстве. Визир недоступен.</string>
 </resources>
