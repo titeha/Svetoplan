@@ -9,8 +9,9 @@ import android.hardware.SensorManager
 import android.view.Surface
 
 /**
- * Уровень точности компаса (M0-06a, 02-TECH-SPEC.md §9.1):
- * напрямую отражает [SensorManager.getAccuracy] / `onAccuracyChanged`.
+ * Уровень калибровки компаса (M0-06a, 02-TECH-SPEC.md §9.1):
+ * отражает `SENSOR_STATUS_ACCURACY_*` из `onAccuracyChanged` — это статус калибровки датчика,
+ * а не его погрешность (низкий статус не означает «датчик сломан»).
  */
 enum class OrientationAccuracy { HIGH, MEDIUM, LOW }
 
@@ -188,13 +189,21 @@ class OrientationProvider(
     return if (SensorManager.getRotationMatrix(a, m, rotationMatrix, geoMagneticRotation)) rotationMatrix else null
   }
 
-  /** Перемапнуть матрицу под ориентацию экрана, чтобы азимут считался относительно верха экрана. */
+  /**
+   * Перемапнуть матрицу под ориентацию экрана, чтобы азимут считался относительно верха экрана.
+   *
+   * Для компаса (не AR-камеры) пара осей на ROTATION_90 по документации Android —
+   * `(AXIS_Y, AXIS_MINUS_X)`. Остальные пары выведены из ортонормированности (Z остается вверх,
+   * правая система): ROTATION_0 — идентичность, ROTATION_180 — инверсия обеих осей,
+   * ROTATION_270 — обратная к 90° пара `(AXIS_MINUS_Y, AXIS_X)`. Пары проверяются на устройстве
+   * во вечернем прогоне EXP-05 (M0-06b); пока это рабочая гипотеза, а не замер.
+   */
   private fun remapForDisplay(r: FloatArray, out: FloatArray) {
     when (display.rotation) {
       Surface.ROTATION_0 -> SensorManager.remapCoordinateSystem(r, SensorManager.AXIS_X, SensorManager.AXIS_Y, out)
-      Surface.ROTATION_90 -> SensorManager.remapCoordinateSystem(r, SensorManager.AXIS_X, SensorManager.AXIS_Z, out)
-      Surface.ROTATION_180 -> SensorManager.remapCoordinateSystem(r, SensorManager.AXIS_Z, SensorManager.AXIS_Y, out)
-      Surface.ROTATION_270 -> SensorManager.remapCoordinateSystem(r, SensorManager.AXIS_Z, SensorManager.AXIS_X, out)
+      Surface.ROTATION_90 -> SensorManager.remapCoordinateSystem(r, SensorManager.AXIS_Y, SensorManager.AXIS_MINUS_X, out)
+      Surface.ROTATION_180 -> SensorManager.remapCoordinateSystem(r, SensorManager.AXIS_MINUS_X, SensorManager.AXIS_MINUS_Y, out)
+      Surface.ROTATION_270 -> SensorManager.remapCoordinateSystem(r, SensorManager.AXIS_MINUS_Y, SensorManager.AXIS_X, out)
       else -> System.arraycopy(r, 0, out, 0, 9)
     }
   }

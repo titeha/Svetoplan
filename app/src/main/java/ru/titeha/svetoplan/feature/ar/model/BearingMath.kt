@@ -20,6 +20,6 @@ internal fun cardinalIndexDegrees(deg: Double): Int {
   return if (idx < 0) idx + 8 else idx
 }
 
-/** Приsnap азимута к ближайшей кардинальной точке (45°). */
+/** Приведение азимута к ближайшей карнальной точке (кратной 45°). */
 internal fun snapToCardinalDegrees(deg: Double): Double =
   normalizeDegrees(cardinalIndexDegrees(deg) * 45.0)
