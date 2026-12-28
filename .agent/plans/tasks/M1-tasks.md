@@ -78,9 +78,43 @@
 
 ## M1-02b — Ephemeris + AlmanacEphemeris (Солнце/Луна) + тесты
 
-Разрешённые файлы:
-- `core/src/main/kotlin/ru/titeha/svetoplan/core/astro/` (`Ephemeris.kt`, `AlmanacEphemeris.kt`)
-- `core/src/test/kotlin/ru/titeha/svetoplan/core/astro/`
+Исполнитель: `G:\Models\bartowski\Ornith-1.5-35B-A3B-GGUF\Ornith-1.5-35B-A3B-Q6_K_L.gguf`,
+контекст 128k. Ревью: GLM-4.7-Flash + аудит планировщика; расчёты сверяет Qwen3.8-27B.
+**Высокий риск (формулы/эталоны).** Расхождение с эталоном > допуска — СТОП и отчёт,
+тест не подгонять.
+
+### Окружение
+
+- Windows 11, **PowerShell 5.1**: Gradle — `.\gradlew <задачи>` (не `./gradlew`, не bash).
+  Если сборка падает синтаксической ошибкой в заведомо валидном коде — `.\gradlew --stop`
+  и пересобрать (наблюдался зависший демон в M1-02a); не «чинить» при этом код.
+- Репозиторий: `W:\Projects\Android\Svetoplan`, ветка `master`.
+- JDK: `JAVA_HOME` — JBR Android Studio; toolchain 21 — Gradle сам. Не менять.
+- Gradle 9.8.1, AGP 9.4.1, Kotlin 2.5.0; `:core` — Kotlin/JVM, JUnit 4.
+- Уже есть: almanac v0.16.0 копия в `core/src/main/kotlin/io/openwaters/almanac/`
+  (**не трогать**; API: `sunAltAz`, `Observer`, события — смотреть исходники `Sun.kt`,
+  `Events.kt`, `Moon.kt`, `Illumination.kt`); `core/astro/AlmanacEphemeris.kt`
+  (`SunObserver`, `SkyResult`, smoke `sunPosition`); `core/model/` — `SkyPosition`,
+  `SunEvents`, `MoonInfo`, `MoonPhase`, `TimeInterval`, `GeoPoint` (из M1-02a).
+- Запреты: сети и `android.*` в `:core`; новых зависимостей нет; версии не менять.
+- DL-20 (`docs/DECISIONS-LOG.md`): `AlmanacOutOfRangeException` не выпускать наружу —
+  перехватывать в обёртке и превращать в состояние (`SkyResult.OutOfRange` / null-события).
+
+### Сначала исправить замечания аудита M1-02a (`.agent/plans/audit/M1-02a-review.md`)
+
+- [ ] `AlmanacEphemeris.kt`, KDoc `sunPosition`: устаревшая `[SunResult.OutOfRange]` →
+      `[SkyResult.OutOfRange]`.
+- [ ] KDoc DL-20: битая относительная ссылка `../../../../../docs/DECISIONS-LOG.md` (5 уровней
+      вместо 9) → заменить на текстовую `docs/DECISIONS-LOG.md` (DL-20).
+- [ ] Мелочи: `MoonPhase.kt` «новолукия» → «новолуния»; в `ModelTypesTest`
+      `assertFalse(x != null)` → `assertNull(x)` (по желанию).
+
+### Разрешённые файлы
+
+- `core/src/main/kotlin/ru/titeha/svetoplan/core/astro/` (`Ephemeris.kt`, `AlmanacEphemeris.kt`;
+  `SunObserver` можно переименовать в `Observer` — обновить все использования и тесты)
+- `core/src/main/kotlin/ru/titeha/svetoplan/core/model/MoonPhase.kt` (только опечатка выше)
+- `core/src/test/kotlin/ru/titeha/svetoplan/core/astro/`, `core/src/test/kotlin/.../model/ModelTypesTest.kt`
 - `docs/02-TECH-SPEC.md` НЕ трогать
 
 API (см. `02-TECH-SPEC.md` §4.2): интерфейс `Ephemeris` с методами:
@@ -101,7 +135,23 @@ API (см. `02-TECH-SPEC.md` §4.2): интерфейс `Ephemeris` с мето�
 - `sunPosition` в полдень 21.06.2026: высота ~57–58° (±1°).
 - Для событий брать окно суток в поясе места (перевести в UTC `Instant`), НЕ по UTC-суткам.
 
-Приёмка: `:core:test` зелёный, все тесты с реальными допусками ±2 мин.
+### Критерии самопроверки (выполнить ДО отчёта, вывод приложить)
+
+1. `.\gradlew :core:test :app:testDebugUnitTest` — BUILD SUCCESSFUL, 0 failed; в отчёте —
+   число тестов и фактические значения против эталонов (таблица «ожидалось / получено / Δ»).
+2. `.\gradlew :app:assembleDebug` — BUILD SUCCESSFUL.
+3. `Get-ChildItem core\src\main\kotlin -Recurse -Filter *.kt | Select-String -Pattern 'import android\.'`
+   — пусто.
+4. `git --no-pager diff --stat HEAD~1` — только разрешённые файлы; almanac-исходники не изменены.
+5. Все эталонные тесты с допуском ±2 мин (не шире!); расхождение > допуска — СТОП,
+   в отчёте «ожидалось / получено», тест НЕ ослаблять и не подгонять.
+6. Окно событий — сутки в поясе места (переведённые в UTC Instant), не UTC-сутки.
+7. `AlmanacOutOfRangeException` наружу не проходит (DL-20): граничный тест 2101-01-01.
+8. Один коммит с сообщением ниже; отчёт по §8 `AGENTS.md`.
+
+Приёмка (аудит планировщика): `:core:test` зелёный, все тесты с реальными допусками ±2 мин;
+определения углов соответствуют §4.3 (рефракция rise/set, сумерки без рефракции,
+`sunAltitudeEvents` — геометрический центр без horizonDip).
 
 Коммит: `feat(astro): implement Ephemeris with almanac and reference tests`
 
