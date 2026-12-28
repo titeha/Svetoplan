@@ -19,8 +19,8 @@ Services, без рекламы и подписок.
 
 ## Статус
 
-Готово только ТЗ и проектные документы. Кода ещё нет, кроме каркаса сборки M0-01/M0-02
-(`:core` + `:app`, EXP-01 пройден — см. `docs/experiments/EXP-01.md`). Версия документов — 0.4 (25.12.2026).
+Готово: каркас сборки M0-01/M0-02 (`:core` + `:app`, EXP-01), темы dark/light/red-night и нижняя
+навигация из 5 вкладок (заглушки экранов). Версия документов — 0.4 (25.12.2026).
 
 ## Как собрать
 
@@ -33,7 +33,7 @@ Services, без рекламы и подписок.
   работает — EXP-01). `JAVA_HOME` — JBR Android Studio.
 - **Android SDK:** `platforms/android-37.1` (обязателен — `compileSdk 37.1`, см. D-07) и
   `build-tools`.
-- Android Studio (Beta/Canary) с вышеуказанными SDK и JBR — для запуска и отладки.
+- Android Studio с установленными SDK выше — для запуска и отладки.
 
 ### Команды
 
@@ -44,7 +44,7 @@ Services, без рекламы и подписок.
 # Отладочная сборка (APK)
 ./gradlew :app:assembleDebug
 
-# Релизная сборка (нужен keystore.properties, вне git — 02-TECH-SPEC.md §17)
+# Релизная сборка (R8); без keystore.properties — неподписанный APK (02-TECH-SPEC.md §17)
 ./gradlew :app:assembleRelease
 
 # Линтер

@@ -29,7 +29,7 @@ Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
 | KSP | 2.3.16 | Apache License 2.0 |
 | Gradle | 9.8.1 | Apache License 2.0 |
 
-## Не подключены на этом этапе (в калоге версий, но пока не в сборке)
+## Не подключены на этом этапе (в каталоге версий, но пока не в сборке)
 
 `MapLibre Native` (карта), `CameraX` (AR-визир), `GeographicLib-Java` (геодезия, D-02),
 `openwatersio/almanac` (астрономия, EXP-02), RuStore Pay (биллинг), `llama.cpp` (Phase 2).
