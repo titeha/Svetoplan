@@ -36,7 +36,8 @@
 | M0-04 | README «Как собрать» + `licenses/NOTICE.md` | — | низкий | M0-tasks.md |
 | M0-05 | Instrumentation smoke-тест (компиляция) | M0-03b | низкий | M0-tasks.md |
 | M0-07a | `vendor/almanac` (исходники по SHA, LICENSE/NOTICE/COMMIT) | — | **высокий** | M0-tasks.md |
-| M0-07b | Подключение almanac к `:core` + smoke-тест `sunAltAz` | M0-07a | **высокий** | M0-tasks.md |
+| M0-07a-fix | Вернуть submodule на v0.16.0 SHA; COMMIT в родитель | M0-07a | средний | M0-tasks.md |
+| M0-07b | Подключение almanac к `:core` + smoke-тест `sunAltAz` | M0-07a-fix | **высокий** | M0-tasks.md |
 | M0-07c | Отчёт EXP-02 (сборка, точность, размер) | M0-07b | средний | M0-tasks.md |
 | M0-06a | `OrientationProvider` + AR-прототип (экран) | M0-03b | средний | M0-tasks.md |
 | M0-06b | EXP-05: отчёт-шаблон + прогон владельцем на телефонах | M0-06a | средний (нужны устройства) | M0-tasks.md |

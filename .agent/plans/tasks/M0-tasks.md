@@ -125,6 +125,25 @@
 
 ---
 
+## M0-07a-fix — Вернуть submodule almanac на v0.16.0
+
+Подробно: `.agent/plans/audit/M0-07a-review.md` (REQUEST CHANGES).
+
+Сделать:
+1. В `vendor/almanac` отменить локальный коммит `5231d30` («chore: add COMMIT marker»),
+   поставить `HEAD` на `5ad5f770f23d5f4443fea8e063566976c1f585fd` (тег v0.16.0).
+   Проверить: `git -C vendor/almanac log -1` → `Prepare Almanac 0.16.0 (#130)`,
+   `git -C vendor/almanac status` чист.
+2. Файл `COMMIT` с версией/SHA/URL/лицензией положить **в родительский репозиторий** по пути
+   `vendor/almanac-commit.txt` (путь `vendor/almanac/COMMIT` занят submodule и не может быть
+   tracked-файлом родителя). Содержимое: `almanac v0.16.0`, SHA
+   `5ad5f770f23d5f4443fea8e063566976c1f585fd`, `https://github.com/openwatersio/almanac`, MIT.
+3. В родителе `git add vendor/almanac vendor/almanac-commit.txt`, коммит
+   `fix(vendor): pin almanac submodule to v0.16.0 SHA`.
+   Проверка: `git submodule status` показывает `5ad5f77` без `+`/`-`; исходники almanac не изменены.
+
+---
+
 ## M0-07a — vendor/almanac: исходники
 
 Цель: положить исходники almanac в `vendor/almanac` (это экспериментальная база для EXP-02).
