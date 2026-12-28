@@ -23,6 +23,15 @@
 Наблюдатель, Солнце — Москва, 2026-06-21 12:00 UTC. Разумные пределы (ориентир, не истина):
 высота ~50–60°, азимут ~140–200°. Точные значения — в M1 против timeanddate/NOAA/USNO.
 
+**Важно для M1.** Ориентир ~50–60° / ~140–200° рассчитан на солнечный полдень. 12:00 UTC — это
+≈14:30 местного солнечного времени (Москва, долота даёт +2.5 ч), то есть послеобеденное солнце.
+Фактические (верифицированные против наивной формулы) значения:
+- **12:00 UTC** (эталон M0-07b): alt = **47.77°**, az = **235.52°** (ЮЗ). Проверка: наивная формула
+  для угла времени H=(14.51−12)·15=37.75° даёт alt≈47°.
+- **09:30 UTC** (реальный солнечный полдень): alt = **57.69°**, az = **179.43°** (Ю); сходится с
+  `90−|55.75−23.44| = 57.69°`.
+Значения almanac не `NaN`/`0`, физически корректны. Точные эталоны и определения углов — M1.
+
 ## Шаги
 
 1. [M0-07a] Положить исходники в `vendor/almanac` (git submodule, тег v0.16.0,
@@ -30,26 +39,40 @@
    `typescript/package.json`. Метаданные ревизии — `vendor/almanac.meta/COMMIT` в
    родительском репозитории (путь `vendor/almanac/COMMIT` занят submodule, в fork almanac
    коммиты не добавляем). Подключение к сборке — НЕ делать.
-2. [M0-07b] `includeBuild("vendor/almanac/kotlin")` в `settings.gradle.kts` (+ зависимость
-   `io.openwaters:almanac:<версия>` в `core/build.gradle.kts`). Если `metadata` не сходится —
-   вариант «копия исходников в `:core`» (по спеке §4.1). Оба варианта — только эти два.
+2. [M0-07b] Подключение. По умолчанию — `includeBuild("vendor/almanac/kotlin")` (+ зависимость
+   `io.openwaters:almanac:<версия>`). **На машине исполнителя `includeBuild` упал**: included build
+   almanac требует toolchain JDK 17, которого нет на машине, а провижининг JDK не настроен
+   (`Toolchain download repositories have not been configured`; Foojay-резолвер в этой сборке
+   Gradle 9.8 не резолвится, прямой download JDK 17 — 404). Перешли к санкционированному варианту
+   «копия исходников в `:core`» (спека §4.1): исходники `kotlin/src/main/kotlin/io/openwaters/`
+   скопированы в `core/src/main/kotlin/io/openwaters/almanac/`, `LICENSE`/`NOTICE` —
+   `core/src/main/resources/META-INF/`. Зависимость и `includeBuild` из сборки убраны. Итог: `:core`
+   компилируется на JDK 21 без отдельного toolchain almanac.
 3. [M0-07b] Обёртка `AlmanacEphemeris` (только `sunAltAz`), smoke-тест с эталоном выше.
 4. [M0-07c] Измерить размер, собрать release с R8, записать замечания.
 
 ## Результаты
 
-- Сборка `includeBuild` / копия: _(заполнить в M0-07b)_
-- Результат `sunAltAz` (Москва, 2026-06-21 12:00 UTC): az = _ _, alt = _ _ (NaN/0 — отказ)
-- Размер jar/aar almanac: _ _ МБ
-- Влияние на base APK (debug / release, R8): _ _ МБ
-- Kotlin `metadata`-проблемы при `includeBuild`: _ _
-- Ограничения: Android-device-validation pending — проверка на устройстве в M1, _ _ не проверено.
+- Сборка `includeBuild` / копия: **копия исходников в `:core`** (см. шаг 2). `includeBuild` не
+  использован — toolchain JDK 17 недоступен на машине исполнителя.
+- Результат `sunAltAz` (Москва, 2026-06-21 12:00 UTC): **az = 235.52°**, **alt = 47.77°**
+  (не NaN/0; ver. против наивной формулы — см. выше). Для солнечного полдня (09:30 UTC): az=179.43°,
+  alt=57.69°.
+- Размер jar/aar almanac: _ _ МБ _(M0-07c)_
+- Влияние на base APK (debug / release, R8): debug APK собран (app-debug.apk ≈ 14.9 МБ, без R8).
+  Оценка влияния almanac на APK — _(M0-07c)_, при `includeBuild` (не сейчас).
+- Kotlin `metadata`-проблемы при `includeBuild`: не проверялось (copy-sources, отдельного модуля
+  нет). Оценка — _(M0-07c)_.
+- Ограничения: Android-device-validation pending — проверка на устройстве в M1; _не проверено на
+  устройстве_. `:core` — чистый Kotlin/JVM, в нём нет `android.*` и сети; almanac вызывается только
+  из `core/astro`.
 
-## Команды
+## Команды (M0-07b)
 
-- `./gradlew :core:test :app:testDebugUnitTest` — _(ожидается)_
-- `./gradlew :app:assembleDebug` — _(ожидается)_
-- `./gradlew :app:assembleRelease` — _(ожидается, R8)_
+- `./gradlew :core:test` — ✅ 6 тестов, 0 упало.
+- `./gradlew :app:testDebugUnitTest` — ✅ зелёные.
+- `./gradlew :app:assembleDebug` — ✅ BUILD SUCCESSFUL (app-debug.apk ≈ 14.9 МБ).
+- `./gradlew :app:assembleRelease` — _(M0-07c, R8)_
 
 ## Контроль `:core`
 
