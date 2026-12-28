@@ -27,7 +27,9 @@
 
 1. [M0-07a] Положить исходники в `vendor/almanac` (git submodule, тег v0.16.0,
    commit `5ad5f770f23d5f4443fea8e063566976c1f585fd`), сохранить `LICENSE`, `NOTICE`,
-   `typescript/package.json`, `vendor/almanac/COMMIT`. Подключение к сборке — НЕ делать.
+   `typescript/package.json`. Метаданные ревизии — `vendor/almanac.meta/COMMIT` в
+   родительском репозитории (путь `vendor/almanac/COMMIT` занят submodule, в fork almanac
+   коммиты не добавляем). Подключение к сборке — НЕ делать.
 2. [M0-07b] `includeBuild("vendor/almanac/kotlin")` в `settings.gradle.kts` (+ зависимость
    `io.openwaters:almanac:<версия>` в `core/build.gradle.kts`). Если `metadata` не сходится —
    вариант «копия исходников в `:core`» (по спеке §4.1). Оба варианта — только эти два.

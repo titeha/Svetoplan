@@ -1,0 +1,15 @@
+# almanac — зафиксированная ревизия (vendor)
+
+- **Библиотека:** almanac (Kotlin/JVM), `io.openwaters:almanac`
+- **URL:** https://github.com/openwatersio/almanac
+- **Лицензия:** MIT — Copyright (c) 2026 Open Water Software, LLC
+  (алгоритмы переведены из Astronomy Engine, Don Cross, MIT; см. `vendor/almanac/NOTICE`)
+- **Версия:** v0.16.0
+- **Commit SHA:** 5ad5f770f23d5f4443fea8e063566976c1f585fd
+- **Формат подключения:** git submodule (`path = vendor/almanac`, см. `.gitmodules`).
+
+Замечание: `COMMIT` — tracked-файл **родительского** репозитория, а не submodule.
+Путь `vendor/almanac/COMMIT` занят submodule, поэтому метаданные лежат в
+`vendor/almanac.meta/COMMIT`. Gitlink родительского репозитория должен указывать
+ровно на SHA тега v0.16.0 (`5ad5f77…`), без локальных коммитов внутри submodule.
+См. `docs/experiments/EXP-02.md`.
