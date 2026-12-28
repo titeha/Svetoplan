@@ -24,12 +24,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,8 +39,10 @@ import ru.titeha.svetoplan.platform.sensors.OrientationListener
 import ru.titeha.svetoplan.platform.sensors.OrientationProvider
 import ru.titeha.svetoplan.platform.sensors.OrientationReading
 import ru.titeha.svetoplan.ui.theme.LargeNumberTextStyle
+import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /**
  * Экран AR-визира — прототип оверлея (M0-06a, 05-UI-UX.md §4.5, 02-TECH-SPEC.md §9).
@@ -110,7 +112,11 @@ private fun ArContent(
   }
 }
 
-/** Полный оверлей: верхняя панель, горизонт, кардинальные точки, курс снизу. */
+/**
+ * Полный оверлей: верхняя панель, горизонт, кардинальные точки, курс снизу.
+ * Корень — [Box] (слои поверх друг друга): в Column первый fillMaxSize-ребёнок съедал
+ * всю высоту, и горизонт/кольцо/курс получали высоту 0 и не рисовались.
+ */
 @Composable
 private fun ArOverlay(
   headingDeg: Double,
@@ -121,7 +127,21 @@ private fun ArOverlay(
   val accent = colors.primary
   val muted = colors.onSurfaceVariant
 
-  Column(modifier = Modifier.fillMaxSize()) {
+  // Подписи кардинальных точек: азимут точки (по часовой от севера) + текст.
+  // Измерение текста кэшируем — в hot path только вычисление позиций (§9.4).
+  val cardinalLabels = listOf(
+    stringResource(R.string.ar_cardinal_n) to 0.0,
+    stringResource(R.string.ar_cardinal_e) to 90.0,
+    stringResource(R.string.ar_cardinal_s) to 180.0,
+    stringResource(R.string.ar_cardinal_w) to 270.0,
+  )
+  val textMeasurer = rememberTextMeasurer()
+  val labelStyle = TextStyle(color = ringColor, fontSize = 20.sp)
+  val labelLayouts = remember(cardinalLabels, labelStyle) {
+    cardinalLabels.map { (text, bearing) -> textMeasurer.measure(text, labelStyle) to bearing }
+  }
+
+  Box(modifier = Modifier.fillMaxSize()) {
     // Полупрозрачная верхняя панель (§4.5): заголовок + точность компаса.
     Box(Modifier.fillMaxSize().padding(16.dp)) {
       Text(
@@ -152,25 +172,25 @@ private fun ArOverlay(
 
       // Маркер «впереди» (верх кольца) — куда смотрит телефон.
       drawLine(color = accent, start = Offset(cx, cy - radius), end = Offset(cx, cy - radius + 12.dp.toPx()), strokeWidth = 3.dp.toPx())
-    }
 
-    // Кардинальные точки N/E/S/W: кольцо подписей поворачивается на курс, чтобы С оказался
-    // там, где физически север (05-TECH-SPEC.md §9.3). Поворот Compose — против часовой,
-    // курс — по часовой от севера, поэтому знак «плюс» даёт нужное смещение.
-    // Кольцо 65% экрана поворачивается на курс; метки лежат на его краях (радиус ≈ 0.32 экрана).
-    Box(
-      modifier = Modifier.fillMaxSize(0.65f).rotate(headingDeg.toFloat()),
-      contentAlignment = Alignment.Center,
-    ) {
-      Text(text = stringResource(R.string.ar_cardinal_n), style = cardinalLabelStyle(ringColor), modifier = Modifier.align(Alignment.TopCenter))
-      Text(text = stringResource(R.string.ar_cardinal_e), style = cardinalLabelStyle(ringColor), modifier = Modifier.align(Alignment.CenterEnd))
-      Text(text = stringResource(R.string.ar_cardinal_s), style = cardinalLabelStyle(ringColor), modifier = Modifier.align(Alignment.BottomCenter))
-      Text(text = stringResource(R.string.ar_cardinal_w), style = cardinalLabelStyle(ringColor), modifier = Modifier.align(Alignment.CenterStart))
+      // Кардинальные точки на кольце: экранный угол (по часовой от верха) = азимут − курс,
+      // чтобы С оказался там, где физически север (§9.3). Буквы не поворачиваем — всегда
+      // читаемы; подписи чуть снаружи кольца, чтобы не пересекаться с его линией.
+      val labelRadius = radius + 18.dp.toPx()
+      for ((layout, bearing) in labelLayouts) {
+        val angle = Math.toRadians(bearing - headingDeg)
+        val lx = cx + labelRadius * sin(angle).toFloat()
+        val ly = cy - labelRadius * cos(angle).toFloat()
+        drawText(
+          textLayoutResult = layout,
+          topLeft = Offset(lx - layout.size.width / 2f, ly - layout.size.height / 2f),
+        )
+      }
     }
 
     // Нижний блок: курс цифрами + кардинальное название (крупно, §3.4).
     Column(
-      modifier = Modifier.fillMaxSize().padding(16.dp),
+      modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       Text(
@@ -241,9 +261,3 @@ private fun accuracyText(accuracy: OrientationAccuracy?): String {
   }
   return stringResource(R.string.ar_compass_accuracy, stringResource(res))
 }
-
-/** Стиль подписи кардинальной точки на кольце (20 sp, контрастный на фоне). */
-private fun cardinalLabelStyle(color: Color): TextStyle =
-  TextStyle(color = color, fontSize = 20.sp, textAlign = TextAlign.Center)
-
-
