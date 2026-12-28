@@ -1,6 +1,7 @@
 package ru.titeha.svetoplan.core.astro
 
 import io.openwaters.almanac.AlmanacOutOfRangeException
+import ru.titeha.svetoplan.core.model.SkyPosition
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -20,8 +21,8 @@ class AlmanacEphemerisTest {
   private val moscow = SunObserver(latDeg = 55.7558, lonDeg = 37.6173, elevationM = 150.0)
   private val summerSolsticeNoon = Instant.parse("2026-06-21T12:00:00Z")
 
-  private fun successPos(): SunPosition =
-    (AlmanacEphemeris.sunPosition(summerSolsticeNoon, moscow) as SunResult.Success).position
+  private fun successPos(): SkyPosition =
+    (AlmanacEphemeris.sunPosition(summerSolsticeNoon, moscow) as SkyResult.Success).position
 
   @Test
   fun sunPosition_returnsValuesInRange() {
@@ -65,7 +66,7 @@ class AlmanacEphemerisTest {
     for (year in 2099..2100) {
       val instant = Instant.parse("$year-12-31T12:00:00Z")
       val result = AlmanacEphemeris.sunPosition(instant, moscow)
-      assertTrue("внутри диапазона → Success (год $year)", result is SunResult.Success)
+      assertTrue("внутри диапазона → Success (год $year)", result is SkyResult.Success)
     }
   }
 
@@ -74,7 +75,7 @@ class AlmanacEphemerisTest {
     // 2101-01-01 — вне диапазона: обёртка не выбрасывает исключение, а возвращает OutOfRange.
     val out = Instant.parse("2101-01-01T00:00:00Z")
     val result = AlmanacEphemeris.sunPosition(out, moscow)
-    assertEquals("2101-01-01 — вне диапазона", SunResult.OutOfRange, result)
+    assertEquals("2101-01-01 — вне диапазона", SkyResult.OutOfRange, result)
   }
 
   @Test

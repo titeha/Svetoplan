@@ -3,6 +3,7 @@ package ru.titeha.svetoplan.core.astro
 import io.openwaters.almanac.AlmanacOutOfRangeException
 import io.openwaters.almanac.Observer
 import io.openwaters.almanac.sunAltAz
+import ru.titeha.svetoplan.core.model.SkyPosition
 import java.time.Instant
 
 /**
@@ -25,29 +26,20 @@ data class SunObserver(
 }
 
 /**
- * Видимое (рефрактированное) положение Солнца.
+ * Результат расчёта положения светила через almanac. Обобщённый тип — не для Солнца, а для любого
+ * светила (Солнце, Луна), чтобы не плодить sealed-тип на каждое тело.
  *
- * @property azDeg азимут, градусы, нормализованы в [0, 360)
- * @property altDeg видимая (рефрактированная) высота центра Солнца, градусы
- */
-data class SunPosition(
-  val azDeg: Double,
-  val altDeg: Double,
-)
-
-/**
- * Результат расчёта положения Солнца через almanac.
- *
- * [SunResult.OutOfRange] — это пустое состояние вместо выброса [AlmanacOutOfRangeException]:
+ * [SkyResult.OutOfRange] — это пустое состояние вместо выброса [AlmanacOutOfRangeException]:
  * обёртка перехватывает исключение almanac (времени вне диапазона 1950–2101) и не пропускает его
- * в UI — см. [AlmanacEphemeris.sunPosition].
+ * в UI — см. [AlmanacEphemeris.sunPosition]. Границы поддерживаемого диапазона дат — 2000–2100,
+ * см. [DL-20](../../../../../docs/DECISIONS-LOG.md#dl-20--даты-вне-диапазона-20002100-состояние-ui-не-краш).
  */
-sealed interface SunResult {
-  /** Успешный расчёт: видимое положение Солнца. */
-  data class Success(val position: SunPosition) : SunResult
+sealed interface SkyResult {
+  /** Успешный расчёт: видимое положение светила. */
+  data class Success(val position: SkyPosition) : SkyResult
 
   /** Запрос вне диапазона almanac (1950-01-01 ≤ t < 2101-01-01) — данные недоступны. */
-  data object OutOfRange : SunResult
+  data object OutOfRange : SkyResult
 }
 
 /**
@@ -56,7 +48,7 @@ sealed interface SunResult {
  * Минимальный smoke для EXP-02 (M0-07b): только [sunPosition]. Точность и определения углов —
  * в M1 (§4.3/§4.4). Время — Instant (UTC); рефракцию применяет сам almanac.
  *
- * [AlmanacOutOfRangeException] almanac перехватывается и превращается в [SunResult.OutOfRange],
+ * [AlmanacOutOfRangeException] almanac перехватывается и превращается в [SkyResult.OutOfRange],
  * чтобы исключение не доходило до UI (границы диапазона — 2099/2100 внутри, 2101-01-01 — вне).
  */
 object AlmanacEphemeris {
@@ -67,11 +59,11 @@ object AlmanacEphemeris {
    * Возвращает [SunResult.OutOfRange], если [instant] вне диапазона almanac
    * (1950-01-01 ≤ t < 2101-01-01), а не выбрасывает исключение.
    */
-  fun sunPosition(instant: Instant, observer: SunObserver): SunResult = try {
+  fun sunPosition(instant: Instant, observer: SunObserver): SkyResult = try {
     val altAz = sunAltAz(instant, Observer(observer.latDeg, observer.lonDeg, observer.elevationM))
-    SunResult.Success(SunPosition(normalizeAz(altAz.azDeg), altAz.altDeg))
+    SkyResult.Success(SkyPosition(normalizeAz(altAz.azDeg), altAz.altDeg))
   } catch (e: AlmanacOutOfRangeException) {
-    SunResult.OutOfRange
+    SkyResult.OutOfRange
   }
 
   private fun normalizeAz(azDeg: Double): Double {
