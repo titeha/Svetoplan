@@ -98,13 +98,21 @@ M1-03 → M1-06 → M1-04a → M1-04b → M1-04c → M1-05 → M1-07 → M1-08 �
 | Шаги | Тип/риск | Исполнитель (путь к GGUF) | Ревью | Проверка | Стоп/эскалация |
 |---|---|---|---|---|---|
 | M0-03a/b, M0-04, M0-05, M1-05, M1-07 | routine | `G:\Models\bartowski\Ornith-1.5-9B\Ornith-1.5-9B-Q8_0.gguf` (8,9 ГБ) или `...\Ornith-1.5-35B-A3B-GGUF\Ornith-1.5-35B-A3B-Q6_K_L.gguf` (28,7 ГБ) | `G:\Models\lmstudio-community\GLM-4.7-Flash-GGUF\GLM-4.7-Flash-Q8_0.gguf` + аудит планировщика | build + tests + diff | не собирается / тронут build-файлы |
-| M0-07a/b/c, M1-02a/b/c, M1-03, M1-08 | standard / high | `Ornith-1.5-35B-A3B-Q6_K_L.gguf`; математика эталонов — `G:\Models\unsloth\Qwen3.8-27B-GGUF\Qwen3.8-27B-UD-Q6_K_XL.gguf` (23,6 ГБ) | GLM-4.7-Flash; архитектура — `W:\Models\unsloth\Qwen3.8-Flash-Next` (CPU-разгрузка, только точечно) | §14.1 эталоны ±2 мин; EXP-02 | расхождение > допуска; metadata Kotlin; размер |
+| M0-07a/b/c, M1-02a/b/c, M1-03, M1-08 | standard / high | `Ornith-1.5-35B-A3B-Q6_K_L.gguf` (M0-07b: эскалация на 122B при блокере, см. примечания); математика эталонов — `G:\Models\unsloth\Qwen3.8-27B-GGUF\Qwen3.8-27B-UD-Q6_K_XL.gguf` (23,6 ГБ) | GLM-4.7-Flash; архитектура — `W:\Models\unsloth\Qwen3.8-Flash-Next` (CPU-разгрузка, только точечно) | §14.1 эталоны ±2 мин; EXP-02 | расхождение > допуска; metadata Kotlin; размер |
 | M1-04a/b/c, M1-06 | standard | `Ornith-1.5-35B-A3B-Q6_K_L.gguf` | GLM-4.7-Flash + визуал `W:\Models\unsloth\Qwen4-35B-A3B-Q8_0` + `mmproj-F32.gguf` (или `G:\...\Qwen3.6-35B-A3B` + mmproj) | build + unit + скриншот | утечка состояния, строки в коде |
 | M0-06a/b | standard | `W:\Models\unsloth\Ornith-1.5-122B\Ornith-1.5-122B.MXFP4_MOE.gguf` (64,9 ГБ, fallback Ornith-35B) | GLM-4.7-Flash (+ визуал) | сборка + ручной прогон владельца | нет датчиков/камеры, краш |
 
 Примечания:
-- `Ornith-1.5-35B-A3B-Q8_0.gguf` (35,2 ГБ) не помещается в 28 ГБ VRAM целиком — для этого железа
-  брать `Q6_K_L` (28,7 ГБ) с запасом под KV-cache.
+- **Когда звать Ornith-1.5-122B (эскалация, не по умолчанию):** если шаг с 35B не собирается
+  после двух осмысленных попыток, причина неясна и/или ошибка в сборке/API, а не в тексте.
+  `Ornith-1.5-122B MXFP4` (64,9 ГБ) не влезает в 28 ГБ VRAM — идёт с CPU-разгрузкой и медленно;
+  на каждый запуск останавливать 35B. 122B по умолчанию — только M0-06a/b (AR-прототип).
+- **M0-07a (vendor/almanac):** механическая работа (clone, checkout SHA, скопировать LICENSE/
+  NOTICE/COMMIT) — достаточно Ornith-1.5-35B-A3B.
+- **M0-07b (includeBuild + smoke):** риск в интеграции сборки, а не в объёме кода. 35B первым;
+  если не собирается и причина неясна — STOP и эскалация на 122B (карточка это разрешает).
+- **M1-02b/c, M1-03, M1-08 (формулы/эталоны):** 35B пишет код, расчёты сверяет Qwen3.8-27B
+  (при расхождении — аудитор/владелец, тест не подгонять).
 - `DeepSeek-V4-Flash` (~150 ГБ) и `GLM-5.3-Flash` (~277 ГБ) в `W:\Models` — только точечная
   «красная команда» с CPU-разгрузкой, не для генерации кода.
 - `G:\Models\unsloth\Qwen3.5-4B-GGUF` не трогать (копия для `tibuntu`, `10-TEAM.md` §2).
