@@ -122,3 +122,17 @@ Python/батники. Не добавлять `local.properties`/`keystore.prop
 - [ ] Документы обновлены, если поведение изменилось.
 - [ ] Новые зависимости и разрешения проверены (лицензия, merged manifest).
 - [ ] Отчёт по §8.
+
+## 11. Скриншоты с устройства
+
+`run_commands` в Cline на Windows исполняет команды в Windows PowerShell 5.1: `>` перекодирует
+двоичный вывод в UTF-16 и портит файл. Скриншот с Android снимать только так:
+
+```powershell
+& $adb shell screencap -p /sdcard/shot.png
+& $adb pull /sdcard/shot.png "$env:TEMP\shot.png"
+```
+
+Не использовать `adb exec-out screencap -p > file.png` в PowerShell 5.1 (альтернатива —
+`cmd /c "adb exec-out screencap -p > file.png"`). Перед чтением картинки моделью проверить
+сигнатуру PNG `89 50 4E 47`: файл, начинающийся с `FF FE`, битый (UTF-16), его читать бесполезно.
