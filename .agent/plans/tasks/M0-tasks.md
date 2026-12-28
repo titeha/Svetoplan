@@ -112,14 +112,36 @@
 
 ## M0-05 — Instrumentation smoke
 
+Исполнитель: `G:\Models\bartowski\Ornith-1.5-9B\Ornith-1.5-9B-Q8_0.gguf` (routine)
+или 35B-A3B Q6_K_L. Ревью: аудит планировщика.
+
+### Окружение
+
+- Windows 11, **PowerShell 5.1**: Gradle — `.\gradlew <задачи>` (не `./gradlew`, не bash).
+- Репозиторий: `W:\Projects\Android\Svetoplan`, ветка `master`.
+- JDK: `JAVA_HOME` — JBR Android Studio; toolchain 21 — Gradle сам. Не менять.
+- Gradle 9.8.1, AGP 9.4.1 (встроенный Kotlin; `org.jetbrains.kotlin.android` не подключать),
+  Kotlin 2.5.0, Compose BOM 2026.12.00, JUnit 4.
+- Навигация: `MainActivity` → `SvetoplanNavHost`, 5 вкладок из `strings.xml`
+  (`nav_now` = «Сейчас» — стартовая). Тема — `SvetoplanTheme`.
+- Устройство/эмулятор не требуется: достаточно компиляции androidTest.
+
 Разрешённые файлы: `app/src/androidTest/java/...` (новый), `app/build.gradle.kts` (только при
 необходимости — написать в отчёте, что и зачем; иначе не трогать).
 
-Сделать: один smoke-тест: запуск `MainActivity`, проверка что заголовок вкладки отображается.
-Запуск на устройстве не обязателен (CI нет) — достаточно, что `:app:assembleDebugAndroidTest`
-собирается; прогон на эмуляторе сделает владелец.
+Сделать: один smoke-тест: запуск `MainActivity`, проверка что заголовок стартовой вкладки
+(«Сейчас», `R.string.nav_now`) отображается. Прогон на эмуляторе сделает владелец.
 
-Приёмка: `./gradlew :app:assembleDebugAndroidTest` OK.
+### Критерии самопроверки (выполнить ДО отчёта, вывод приложить)
+
+1. `.\gradlew :app:assembleDebugAndroidTest` — BUILD SUCCESSFUL.
+2. `.\gradlew :core:test :app:testDebugUnitTest :app:assembleDebug` — BUILD SUCCESSFUL, 0 failed.
+3. `git --no-pager diff --stat HEAD~1` — только разрешённые файлы; манифест/разрешения не тронуты.
+4. Тест проверяет реальное поведение (заголовок вкладки), не `assertTrue(true)`.
+5. Один коммит с сообщением ниже; отчёт по §8 `AGENTS.md`; честно указать
+   «на устройстве не запускался».
+
+Приёмка: `:app:assembleDebugAndroidTest` OK.
 
 Коммит: `test(app): add instrumentation smoke test`
 

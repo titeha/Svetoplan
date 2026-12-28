@@ -8,19 +8,69 @@
 
 ## M1-02a — Типы core/model для астрономии
 
-Разрешённые файлы: `core/src/main/kotlin/ru/titeha/svetoplan/core/model/` (новые файлы),
-`core/src/test/kotlin/...`
+Исполнитель: `G:\Models\bartowski\Ornith-1.5-35B-A3B-GGUF\Ornith-1.5-35B-A3B-Q6_K_L.gguf`,
+контекст 128k. Ревью: GLM-4.7-Flash + аудит планировщика.
 
-Сделать (data-классы, без логики; всё immutable, `Instant` — UTC):
-- `SkyPosition(azDeg: Double, altDeg: Double)`
+### Окружение
+
+- Windows 11, шелл — **PowerShell 5.1** (не bash): Gradle запускать `.\gradlew <задачи>`,
+  пути через `\`; `./gradlew` и bash-скрипты не работают. Сборку не запускать через Python/батники.
+- Репозиторий: `W:\Projects\Android\Svetoplan`, ветка `master`.
+- JDK: `JAVA_HOME` — JBR Android Studio (25); toolchain 21 Gradle подтягивает сам. Не менять.
+- Gradle 9.8.1 (wrapper), AGP 9.4.1 (встроенный Kotlin в `:app`, плагин
+  `org.jetbrains.kotlin.android` НЕ подключать), Kotlin 2.5.0. `:core` — Kotlin/JVM, JUnit 4.
+- Уже есть: копия almanac v0.16.0 в `core/src/main/kotlin/io/openwaters/almanac/` (**не трогать**),
+  `core/astro/AlmanacEphemeris.kt` (smoke `sunPosition` + `sealed SunResult`),
+  `core/model/GeoPoint.kt` (стиль `init { require(...) }` — следовать ему).
+- Запреты: сети и `android.*` в `:core` нет; новых зависимостей не добавлять; версии не менять.
+
+### Сначала — замечания аудита M0-07c (не блокирующие, входят в этот шаг)
+
+1. Обобщить `SunResult` → `SkyResult` (в `core/astro/AlmanacEphemeris.kt`):
+   `Success(position: SkyPosition)`, `OutOfRange` — чтобы не плодить sealed-тип на каждое светило.
+   `SunPosition` из `core/astro` заменить на `SkyPosition` из `core/model` (обновить smoke-тест).
+2. В KDoc `OutOfRange` добавить строку-ссылку на DL-20 (`docs/DECISIONS.md`).
+3. `docs/experiments/EXP-02.md` НЕ трогать в этом шаге (почистить дубли — при следующей правке файла).
+
+### Разрешённые файлы
+
+- `core/src/main/kotlin/ru/titeha/svetoplan/core/model/` (новые файлы)
+- `core/src/main/kotlin/ru/titeha/svetoplan/core/astro/AlmanacEphemeris.kt` (только пункт 1–2 выше)
+- `core/src/test/kotlin/...` (новые тесты + правка существующего smoke-теста под переименование)
+
+### Сделать (data-классы, без логики; всё immutable, `Instant` — UTC)
+
+- `SkyPosition(azDeg: Double, altDeg: Double)` — азимут нормализован производителем в [0, 360).
 - `SunEvents(rise: Instant?, set: Instant?, noon: Instant?, civilDawn: Instant?, civilDusk: Instant?,
-  nauticalDawn: Instant?, nauticalDusk: Instant?, astroDawn: Instant?, astroDusk: Instant?)`
+  nauticalDawn: Instant?, nauticalDusk: Instant?, astroDawn: Instant?, astroDusk: Instant?)` —
+  null = события нет (полярный день/ночь), НЕ 00:00 и не NaN.
 - `MoonInfo(fraction: Double, phaseAngleDeg: Double, phase: MoonPhase, waxing: Boolean)`,
   `enum MoonPhase { NEW, WAXING_CRESCENT, FIRST_QUARTER, WAXING_GIBBOUS, FULL, WANING_GIBBOUS,
   LAST_QUARTER, WANING_CRESCENT }`
-- `TimeInterval(start: Instant, end: Instant)` (полуоткрытый `[start, end)`)
+- `TimeInterval(start: Instant, end: Instant)` — полуоткрытый `[start, end)`;
+  `init { require(start < end) }` по образцу `GeoPoint`; переход через полночь допустим
+  (start/end — абсолютные Instant).
+- Тесты (JUnit 4, `core/src/test/kotlin/ru/titeha/svetoplan/core/model/`): конструирование типов;
+  `TimeInterval` с `start >= end` бросает `IllegalArgumentException`; все поля `SunEvents`
+  по умолчанию/при отсутствии — null; порядок 8 значений `MoonPhase`.
 
-Приёмка: `:core:test` зелёный; в `:core` нет `android.*`.
+### Критерии самопроверки (выполнить ДО отчёта, вывод приложить)
+
+1. `.\gradlew :core:test :app:testDebugUnitTest` — BUILD SUCCESSFUL, 0 failed.
+2. `.\gradlew :app:assembleDebug` — BUILD SUCCESSFUL.
+3. Нет `android.*` в ядре:
+   `Get-ChildItem core\src\main\kotlin -Recurse -Filter *.kt | Select-String -Pattern 'import android\.'`
+   — пусто.
+4. `git --no-pager diff --stat HEAD~1` — только разрешённые файлы; нет `local.properties`,
+   ключей, секретов; исходники `io/openwaters/almanac` не изменены.
+5. Все новые типы immutable (`val`), события — `Instant?`, заглушек 00:00/NaN нет.
+6. Тесты проверяют поведение (границы `TimeInterval`, null-поля), а не `assertTrue(true)`.
+7. Один коммит с сообщением ниже; отчёт по §8 `AGENTS.md`.
+Если пункт не выполняется — исправить или честно написать в отчёте «не выполнено: причина».
+Тесты под результат не подгонять.
+
+Приёмка (аудит планировщика): `:core:test` зелёный; в `:core` нет `android.*`;
+`SkyResult` обобщён, smoke-тест обновлён; типы соответствуют списку выше.
 
 Коммит: `feat(astro): add astronomy model types`
 
