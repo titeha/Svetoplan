@@ -50,5 +50,8 @@
 
 ## Следующее действие
 
-Коммит `fix(ar): render compass overlay layers and upright cardinal labels`;
-далее по плану владельца — EXP-05 (полевая проверка азимута и remap).
+Сделано: коммиты `b992b80` (фикс оверлея) и `a31291e` (AGENTS.md §11, правка владельца).
+Git настроен на два pushurl (GitHub `titeha/Svetoplan` + GitFlic `titeha/svetoplan`,
+схема как в ShiftAlarm); первый `git push -u origin master` выполнен 29.12.2026,
+оба remote на `a31291e` (проверено `ls-remote`).
+Далее по плану владельца — EXP-05 (полевая проверка азимута и remap).
