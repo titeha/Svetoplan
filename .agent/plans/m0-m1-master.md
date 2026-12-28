@@ -101,7 +101,8 @@ M1-03 → M1-06 → M1-04a → M1-04b → M1-04c → M1-05 → M1-07 → M1-08 �
 | M0-03a/b, M0-04, M0-05, M1-05, M1-07 | routine | `G:\Models\bartowski\Ornith-1.5-9B\Ornith-1.5-9B-Q8_0.gguf` (8,9 ГБ) или `...\Ornith-1.5-35B-A3B-GGUF\Ornith-1.5-35B-A3B-Q6_K_L.gguf` (28,7 ГБ) | `G:\Models\lmstudio-community\GLM-4.7-Flash-GGUF\GLM-4.7-Flash-Q8_0.gguf` + аудит планировщика | build + tests + diff | не собирается / тронут build-файлы |
 | M0-07a/b/c, M1-02a/b/c, M1-03, M1-08 | standard / high | `Ornith-1.5-35B-A3B-Q6_K_L.gguf` (M0-07b: эскалация на 122B при блокере, см. примечания); математика эталонов — `G:\Models\unsloth\Qwen3.8-27B-GGUF\Qwen3.8-27B-UD-Q6_K_XL.gguf` (23,6 ГБ) | GLM-4.7-Flash; архитектура — `W:\Models\unsloth\Qwen3.8-Flash-Next` (CPU-разгрузка, только точечно) | §14.1 эталоны ±2 мин; EXP-02 | расхождение > допуска; metadata Kotlin; размер |
 | M1-04a/b/c, M1-06 | standard | `Ornith-1.5-35B-A3B-Q6_K_L.gguf` | GLM-4.7-Flash + визуал `W:\Models\unsloth\Qwen4-35B-A3B-Q8_0` + `mmproj-F32.gguf` (или `G:\...\Qwen3.6-35B-A3B` + mmproj) | build + unit + скриншот | утечка состояния, строки в коде |
-| M0-06a/b | standard | `W:\Models\unsloth\Ornith-1.5-122B\Ornith-1.5-122B.MXFP4_MOE.gguf` (64,9 ГБ, fallback Ornith-35B) | GLM-4.7-Flash (+ визуал) | сборка + ручной прогон владельца | нет датчиков/камеры, краш |
+| M0-06a | standard | `W:\Models\unsloth\Ornith-1.5-122B\Ornith-1.5-122B.MXFP4_MOE.gguf` (64,9 ГБ, fallback Ornith-35B Q6_K_L) | GLM-4.7-Flash (+ визуал) | сборка + ручной прогон владельца | нет датчиков/камеры, краш; 122B слишком медленно → 35B |
+| M0-06b | routine | `G:\Models\bartowski\Ornith-1.5-9B\Ornith-1.5-9B-Q8_0.gguf` (шаблон отчёта) | аудит планировщика | шаблон + чек-лист владельцу | — |
 
 Примечания:
 - **Когда звать Ornith-1.5-122B (эскалация, не по умолчанию):** если шаг с 35B не собирается

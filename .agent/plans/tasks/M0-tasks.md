@@ -218,6 +218,9 @@
 
 ## M0-06a — OrientationProvider + AR-прототип
 
+Исполнитель: Ornith-1.5-122B (MXFP4); если слишком медленно/затыкается — fallback Ornith-1.5-35B-A3B
+(зафиксировать в отчёте, какая модель делала).
+
 Разрешённые файлы:
 - `app/src/main/java/ru/titeha/svetoplan/platform/sensors/**` (новое)
 - `app/src/main/java/ru/titeha/svetoplan/feature/ar/**`
@@ -244,6 +247,8 @@
 ---
 
 ## M0-06b — EXP-05: шаблон отчёта (прогон — владелец)
+
+Исполнитель: Ornith-1.5-9B (или 35B) — задача простая, документ. Прогон на телефонах — владелец.
 
 Разрешённые файлы: `docs/experiments/EXP-05.md` (новый).
 
