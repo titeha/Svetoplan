@@ -1,6 +1,7 @@
 # EXP-02 — `almanac` (Kotlin/JVM) на Android: сборка, точность, размер
 
-**Статус:** черновик (M0-07a —ложены исходники; M0-07b —подключение к `:core` + smoke; M0-07c —заполнить результаты).
+**Статус:** M0-07a (исходники) + M0-07b (подключение к `:core` + smoke) + M0-07c (отчёт заполнен,
+  добавлена обработка диапазона). Код-часть пройдена; см. статус в `docs/DECISIONS.md`.
 **Зависимость:** M0-07a. **Ответственный этап:** M0.
 **Репозиторий:** `https://github.com/openwatersio/almanac` (MIT), `openwatersio/almanac` Kotlin/JVM.
 
@@ -49,7 +50,7 @@
    `core/src/main/resources/META-INF/`. Зависимость и `includeBuild` из сборки убраны. Итог: `:core`
    компилируется на JDK 21 без отдельного toolchain almanac.
 3. [M0-07b] Обёртка `AlmanacEphemeris` (только `sunAltAz`), smoke-тест с эталоном выше.
-4. [M0-07c] Измерить размер, собрать release с R8, записать замечания.
+4. [M0-07c] Измерить размер, собрать release с R8, записать замечания. **Выполнено** (см. «Результаты»).
 
 ## Результаты
 
@@ -58,21 +59,40 @@
 - Результат `sunAltAz` (Москва, 2026-06-21 12:00 UTC): **az = 235.52°**, **alt = 47.77°**
   (не NaN/0; ver. против наивной формулы — см. выше). Для солнечного полдня (09:30 UTC): az=179.43°,
   alt=57.69°.
-- Размер jar/aar almanac: _ _ МБ _(M0-07c)_
-- Влияние на base APK (debug / release, R8): debug APK собран (app-debug.apk ≈ 14.9 МБ, без R8).
-  Оценка влияния almanac на APK — _(M0-07c)_, при `includeBuild` (не сейчас).
-- Kotlin `metadata`-проблемы при `includeBuild`: не проверялось (copy-sources, отдельного модуля
-  нет). Оценка — _(M0-07c)_.
+- Подключение: **копия исходников в `:core`** (см. шаг 2). `includeBuild` и зависимость
+  `io.openwaters:almanac` из сборки убраны — toolchain JDK 17 недоступен на машине исполнителя.
+- Версия/SHA: v0.16.0, `5ad5f770f23d5f4443fea8e063566976c1f585fd`. Метаданные —
+  `vendor/almanac.meta/COMMIT`.
+- Результат `sunAltAz` (Москва, 2026-06-21 12:00 UTC): **az = 235.52°**, **alt = 47.77°**
+  (не NaN/0; ver. против наивной формулы — см. выше). Для солнечного полдня (09:30 UTC): az=179.43°,
+  alt=57.69°.
+- Размер jar/aar almanac: **отдельного jar/aar нет** (copy-sources, а не отдельный модуля/dependency).
+  Артефакт модуля — `core/build/libs/core.jar` = **281 КБ**. almanac = **22 файла, 4315 LOC** из
+  **4416 LOC** в `:core` (~98 % содержимого `:core`). Оценить «МБ almanac» отдельно некорректно:
+  это источники, скомпилированные вместе со всей `:core`.
+- Влияние на base APK (debug / release, R8): debug APK собран (app-debug.apk ≈ 14.9 МБ, без R8);
+  **release APK (R8 minify + shrinkResources) = 1.2 МБ** (`app-release-unsigned.apk`). R8 вырезает
+  мёртвый код almanac — вкладка затенений/планет/приливов не попадает в APK. Значительно ниже
+  бюджета D-05 (APK < 30 МБ).
+- Kotlin `metadata`-проблемы при `includeBuild`: **не актуальны** — `includeBuild` не использован,
+  copy-sources не создают отдельного модуля с `kotlin-metadata`/`.klib`. Отдельная оценка —
+  потребовалась бы только при возврате к `includeBuild`.
+- Обработка выхода за диапазон (замечание аудита M0-07b, DL-20): `AlmanacEphemeris.sunPosition`
+  теперь перехватывает `AlmanacOutOfRangeException` и возвращает `SunResult.OutOfRange` вместо
+  выброса в UI. Диапазон almanac: `1950-01-01 ≤ t < 2101-01-01`. Тесты на границах:
+  `2099-12-31` и `2100-12-31` → `SunResult.Success`; `2101-01-01` → `SunResult.OutOfRange` (и
+  контрольный тест: сырой `sunAltAz` на `2101-01-01` исключение всё ещё выбрасывает). API
+  `sunPosition` изменён с `SunPosition` на `SunResult` (sealed).
 - Ограничения: Android-device-validation pending — проверка на устройстве в M1; _не проверено на
   устройстве_. `:core` — чистый Kotlin/JVM, в нём нет `android.*` и сети; almanac вызывается только
-  из `core/astro`.
+  из `core/astro` (проверено). `:core` не зависит от Android Gradle plugin.
 
 ## Команды (M0-07b)
 
-- `./gradlew :core:test` — ✅ 6 тестов, 0 упало.
+- `./gradlew :core:test` — ✅ 7 тестов (4 smoke + 3 на границы диапазона), 0 упало.
 - `./gradlew :app:testDebugUnitTest` — ✅ зелёные.
 - `./gradlew :app:assembleDebug` — ✅ BUILD SUCCESSFUL (app-debug.apk ≈ 14.9 МБ).
-- `./gradlew :app:assembleRelease` — _(M0-07c, R8)_
+- `./gradlew :app:assembleRelease` — ✅ BUILD SUCCESSFUL (R8 minify + shrinkResources; app-release-unsigned.apk ≈ 1.2 МБ).
 
 ## Контроль `:core`
 

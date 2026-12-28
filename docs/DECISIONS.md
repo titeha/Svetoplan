@@ -38,7 +38,7 @@
 | ID | Что проверить | Срок |
 |---|---|---|
 | EXP-01 | Связка Kotlin/AGP/Gradle/Compose/KSP/Room | **пройден 26.12.2026** — `docs/experiments/EXP-01.md`; найдено: Room 3.0.3 не существует → 2.8.5 (D-07), compileSdk 37.1, JBR 25 + `jvmToolchain(21)` |
-| EXP-02 | `almanac` на Android: сборка, точность, размер, Kotlin metadata | M0 |
+| EXP-02 | `almanac` на Android: сборка, точность, размер, Kotlin metadata | **пройден 28.12.2026** (M0-07a/b/c) — `docs/experiments/EXP-02.md`. Подключение — copy-sources в `:core` (не `includeBuild`: JDK 17 toolchain недоступен). `:core:test` 7/0, `assembleRelease` (R8) = 1.2 МБ. `AlmanacEphemeris` ловит `AlmanacOutOfRangeException` → `SunResult.OutOfRange`. Остается: проверка на устройстве (Android-device validation) — M1.
 | EXP-05 | AR на двух телефонах: ошибки, дрожание, обрезка кадра, нет датчиков | M0 |
 | EXP-08 | Таймер ND: фон, Doze, разрешения, перезагрузка | до M2-08 |
 | EXP-03 | Поставщик тайлов: условия, цена, доступность из РФ, атрибуция | до M3 |
