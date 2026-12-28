@@ -216,6 +216,30 @@
 
 ---
 
+## M0-06a-fix — Исправить remap азимута для ландшафта (аудит M0-06a)
+
+Подробно: `.agent/plans/audit/M0-06a-review.md` (REQUEST CHANGES). Разрешённые файлы:
+`platform/sensors/OrientationProvider.kt`, `feature/ar/ArScreen.kt`, `feature/ar/BearingMath.kt`,
+`strings.xml` (только опечатки).
+
+Сделать (выбрать один путь, указать в отчёте):
+- **Путь A (полный):** для азимута компаса `ROTATION_0` — без remap; `ROTATION_90` —
+  `(AXIS_Y, AXIS_MINUS_X)` (пример из документации Android); `ROTATION_180`/`ROTATION_270` —
+  вывести (инверсия осей / обратная пара) и записать выбранные пары в комментарий с пометкой
+  «проверено на устройстве в EXP-05». При отсутствии `sensorManager/display` —
+  `available = false`.
+- **Путь B (упрощённый):** убрать remap в прототипе, зафиксировать «ландшафт — в M5 после ADR
+  координатных систем §9.1», снять из приёмки M0-06a; при отсутствии сервисов — `available=false`.
+- Мелочи: комментарий в `onAccuracyChanged` («калибровка», не «точность»), опечатка «Приsnap»,
+  двойной пробел в строке, в EXP-05 (M0-06b) пометка «прототип — магнитный азимут, склонение в M5».
+
+Приёмка: `:core:test`, `:app:testDebugUnitTest`, `:app:assembleDebug` зелёные; в отчёте —
+какой путь выбран, какие пары осей и почему; «проверено на устройстве» — после вечернего прогона.
+
+Коммит: `fix(ar): correct display-rotation remap for compass azimuth`
+
+---
+
 ## M0-06a — OrientationProvider + AR-прототип
 
 Исполнитель: Ornith-1.5-122B (MXFP4); если слишком медленно/затыкается — fallback Ornith-1.5-35B-A3B
