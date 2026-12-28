@@ -1,0 +1,3 @@
+[submodule "vendor/almanac"]
+	path = vendor/almanac
+	url = https://github.com/openwatersio/almanac
