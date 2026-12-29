@@ -267,43 +267,64 @@ Almanac-исходники (`io/openwaters/almanac`) не трогать; нов
 6. Краевые случаи выше покрыты тестами (вырожденные, граница включения, DL-20, полярный день).
 7. Один коммит; отчёт по §8 `AGENTS.md`.
 
-Коммит: `feat(astro): compute golden and blue hour intervals.`
-
-**Статус: ВЫПОЛНЕНО (2026-08-07).**
-
-Самопроверка (§ Критерии):**
-1. `:core:test` 36 tests, 0 failed / 0 errors; `:app:testDebugUnitTest` 0 tests (app unit-testov
-   нет) — BUILD SUCCESSFUL.
-2. `:app:assembleDebug` — BUILD SUCCESSFUL.
-3. `import android.` в `core/*` нет; `!!` в нашем коде нет.
-4. В коммите только `GoldenHour.kt` + `GoldenHourTest.kt`; almanac не изменён.
-5. Оба режима покрыты: Москва 24.12 PhotoPills (−4…+6) и классика (0…+6).
-6. Краевые случаи покрыты: вырожденные, граница включения (lower inclusive / upper exclusive),
-   DL-20 (2101-01-01 → emptyList), полярный день (Svalbard → emptyList).
-
-**Таблица «ожидалось / получено / Δ» (MSK, допуск ±3 мин):**
-
-| Точка / дата / режим | Ожидалось | Получено | Δ |
-|---|---|---|---|
-| Мурманск 21.12, золотой (PhotoPills) | 11:11–14:21 (1) | 11:10–14:20 (1) | −1 / −1 мин |
-| Москва 24.12, золотой (PhotoPills) | 08:30–10:17, 14:42–16:29 (2) | 08:29–10:16, 14:41–16:28 (2) | −1 / −1 мин (оба) |
-| Москва 24.12, золотой (классика) | — | 09:07–10:16, 14:41–15:51 (2) | внутри PhotoPills |
-| Москва 24.12, синий (−6…−4) | до/после dawn/dusk | 08:11–08:29, 16:28–16:46 (2) | в пределах dawn/dusk |
-
-Разница −1 мин — внутри допуска. Формулы §8, `sunAltitudeEvents` (без рефракции), все значения
-конечны, NaN/00:00 нет.
+Коммит: `feat(astro): compute golden and blue hour intervals`
 
 ---
 
 ## M1-03 — Полярные случаи
 
-Разрешённые файлы: `core/astro/**` (обработка null), тесты `core/astro/**`.
+Исполнитель: `G:\Models\bartowski\Ornith-1.5-35B-A3B-GGUF\Ornith-1.5-35B-A3B-Q6_K_L.gguf`,
+контекст 128k. Ревью: GLM-4.7-Flash + аудит планировщика. Расхождение > допуска — СТОП.
 
-Сделать: если событий нет — `null` (не 00:00 и не NaN). Тесты:
+### Окружение
+
+- Windows 11, **PowerShell 5.1**: Gradle — `.\gradlew <задачи>` (не bash). При «синтаксической
+  ошибке в валидном коде» — `.\gradlew --stop`, код не чинить.
+- Репозиторий: `W:\Projects\Android\Svetoplan`, ветка `master`. JDK — JBR, toolchain 21 сам.
+- Gradle 9.8.1, AGP 9.4.1, Kotlin 2.5.0; `:core` — Kotlin/JVM, JUnit 4.
+- Уже есть: `AlmanacEphemeris.sunEvents` возвращает `SunEvents` с null-полями, если almanac
+  не вернул событие (полярный день/ночь уже дают null — задача в основном верификация
+  тестами и точечные правки, если найдётся заглушка/исключение); `GoldenHour` (пустой список
+  в полярный день выше +6°); `moonInfo: MoonInfo?`.
+- **Файлы планировщика (`.agent/plans/**`) НЕ редактировать** — отчёт только в чат/сессии.
+  Один коммит. Almanac-исходники не трогать; новых зависимостей нет.
+
+### Сначала — мелочи из аудита M1-02c (файлы трогаются в этом шаге)
+
+- [ ] KDoc `GoldenHour`: «возвращается единым TimeInterval» через полночь — неточно (окно
+      clipped сутками, интервал разойдётся на два куска в соседних сутках). Переформулировать.
+- [ ] `GoldenHourTest`: «Диапазол» → «Диапазон»; лишняя пустая строка у `private val eph`.
+- [ ] `GoldenHour.kt`: KDoc `altitudeAt` отделён пустой строкой от функции — убрать строку.
+
+### Разрешённые файлы
+
+- `core/src/main/kotlin/ru/titeha/svetoplan/core/astro/**` (обработка null, KDoc)
+- `core/src/test/kotlin/ru/titeha/svetoplan/core/astro/**`
+
+### Сделать
+
+Если событий нет — `null` (не 00:00 и не NaN). Тесты:
 - Мурманск 2026-06-21 (полярный день): rise=null, set=null; 2026-12-21 (полярная ночь):
   rise=null, set=null; гражданские сумерки 10:21–15:09 MSK (±3 мин).
 - Норильск 69.3558, 88.1893, 2026-12-21 (Asia/Krasnoyarsk = UTC+7): сумерки 10:48–15:21 KRAT (±3 мин).
 - Все значения конечно (`isFinite()`), нет исключений при отсутствии событий.
+- Окна суток — в поясе места (Мурманск MSK +3, Норильск +7), переводить в UTC Instant.
+- Проверить и зафиксировать тестом поведение `noon` в полярную ночь (транзит Солнца под
+  горизонтом существует — сверить с almanac, не выдумывать; если almanac TRANSIT не даёт —
+  null, зафиксировать фактическое поведение в KDoc).
+
+### Критерии самопроверки (выполнить ДО отчёта, вывод приложить)
+
+1. `.\gradlew :core:test :app:testDebugUnitTest` — BUILD SUCCESSFUL, 0 failed; в отчёте —
+   фактическое число тестов каждого модуля (core и app отдельно) и таблица
+   «ожидалось / получено / Δ» по эталонам (±3 мин, не шире).
+2. `.\gradlew :app:assembleDebug` — BUILD SUCCESSFUL.
+3. `Get-ChildItem core\src\main\kotlin\ru -Recurse -Filter *.kt | Select-String -Pattern 'import android\.|!!'`
+   — пусто.
+4. `git --no-pager diff --stat HEAD~1` — только разрешённые файлы; `.agent/plans/**` не тронуты.
+5. Один коммит с сообщением ниже; отчёт по §8 `AGENTS.md`; дата отчёта — фактическая.
+
+Коммит: `fix(astro): handle polar day and night events as null with tests`
 
 Коммит: `fix(astro): handle polar day and night events as null with tests`
 
