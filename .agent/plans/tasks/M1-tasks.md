@@ -205,8 +205,30 @@ Almanac-исходники (`io/openwaters/almanac`) не трогать; нов
 
 ## M1-02c — Золотой и синий час (интервалы)
 
-Разрешённые файлы: `core/src/main/kotlin/ru/titeha/svetoplan/core/astro/` (новый файл
-`GoldenHour.kt` или метод в `Ephemeris`), тесты там же.
+Исполнитель: `G:\Models\bartowski\Ornith-1.5-35B-A3B-GGUF\Ornith-1.5-35B-A3B-Q6_K_L.gguf`,
+контекст 128k. Ревью: GLM-4.7-Flash + аудит планировщика; расчёты сверяет Qwen3.8-27B.
+Расхождение с эталоном > допуска — СТОП и отчёт, тест не подгонять.
+
+### Окружение
+
+- Windows 11, **PowerShell 5.1**: Gradle — `.\gradlew <задачи>` (не bash). При «синтаксической
+  ошибке в валидном коде» — `.\gradlew --stop`, код не чинить.
+- Репозиторий: `W:\Projects\Android\Svetoplan`, ветка `master`. JDK — JBR, toolchain 21 сам.
+- Gradle 9.8.1, AGP 9.4.1, Kotlin 2.5.0; `:core` — Kotlin/JVM, JUnit 4.
+- Уже есть: `core/astro/Ephemeris.kt` (интерфейс, `Observer`), `AlmanacEphemeris`
+  (`sunAltitudeEvents` — геометрический центр без рефракции/dip, хронологический порядок;
+  `moonInfo: MoonInfo?`), `core/model/TimeInterval` (**require(start < end)** — вырожденные
+  интервалы start == end создавать нельзя, отбрасывать), `SkyPosition`, `SkyResult`.
+- Almanac-исходники (`io/openwaters/almanac`) не трогать; новых зависимостей нет;
+  сети и `android.*` в `:core` нет.
+- Мелочь из аудита M1-02b-fix: убрать лишнюю пустую строку перед закрывающей скобкой
+  `object AlmanacEphemeris` (если трогается файл).
+
+### Разрешённые файлы
+
+- `core/src/main/kotlin/ru/titeha/svetoplan/core/astro/` (новый `GoldenHour.kt` или метод
+  в `Ephemeris`/`AlmanacEphemeris`)
+- `core/src/test/kotlin/ru/titeha/svetoplan/core/astro/`
 
 Сделать: алгоритм из §4.3: взять все пересечения границ (−6°, −4°, +6° или 0°/+6° для
 классического варианта) за сутки через `sunAltitudeEvents`, добавить начало/конец суток,
@@ -219,6 +241,31 @@ Almanac-исходники (`io/openwaters/almanac`) не трогать; нов
 - Мурманск 68.9585, 33.0827, 2026-12-21: золотой — один интервал ≈ 11:11–14:21 MSK (±3 мин).
 - Москва 2026-12-24: золотой ≈ 08:30–10:17 и 14:42–16:29 MSK (±3 мин); синий — до/после.
 - Сутки с полярным днём: интервалы корректны, нет NaN/00:00.
+
+### Краевые случаи (обязательно обработать)
+
+- Вырожденные отрезки (start == end после добавления границ суток) — отбрасывать:
+  `TimeInterval` бросает IAE при `start >= end`.
+- Середина отрезка ровно на границе диапазона: определить правило включения (например,
+  нижняя включительно, верхняя исключительно) и зафиксировать в KDoc; тест на границу.
+- Вне диапазона almanac (DL-20): `sunAltitudeEvents` вернёт пустой список, `sunPosition` —
+  `SkyResult.OutOfRange`; результат — пустой список интервалов, без исключений и без
+  выдуманных значений. Тест: окно 2101-01-01 → emptyList.
+- Полярный день (Солнце всегда выше +6°): золотого часа нет → пустой список; полярная ночь
+  с максимумом выше −4° (Мурманск 21.12) — интервал есть, но восхода нет (подписи — M1-08,
+  здесь только интервалы).
+
+### Критерии самопроверки (выполнить ДО отчёта, вывод приложить)
+
+1. `.\gradlew :core:test :app:testDebugUnitTest` — BUILD SUCCESSFUL, 0 failed; в отчёте —
+   таблица «ожидалось / получено / Δ» по эталонам (допуск ±3 мин, не шире).
+2. `.\gradlew :app:assembleDebug` — BUILD SUCCESSFUL.
+3. `Get-ChildItem core\src\main\kotlin -Recurse -Filter *.kt | Select-String -Pattern 'import android\.'`
+   — пусто; `!!` в нашем коде нет.
+4. `git --no-pager diff --stat HEAD~1` — только разрешённые файлы; almanac не изменён.
+5. Оба режима `goldenHourMode` покрыты тестами (Москва 24.12: PhotoPills −4…+6 и классика 0…+6).
+6. Краевые случаи выше покрыты тестами (вырожденные, граница включения, DL-20, полярный день).
+7. Один коммит; отчёт по §8 `AGENTS.md`.
 
 Коммит: `feat(astro): compute golden and blue hour intervals`
 
