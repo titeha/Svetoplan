@@ -18,7 +18,7 @@ import java.time.ZoneOffset
  */
 class AlmanacEphemerisTest {
 
-  private val moscow = SunObserver(latDeg = 55.7558, lonDeg = 37.6173, elevationM = 150.0)
+  private val moscow = Observer(latDeg = 55.7558, lonDeg = 37.6173, elevationM = 150.0)
   private val summerSolsticeNoon = Instant.parse("2026-06-21T12:00:00Z")
 
   private fun successPos(): SkyPosition =

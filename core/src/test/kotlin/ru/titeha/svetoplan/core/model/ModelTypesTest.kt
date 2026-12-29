@@ -3,6 +3,7 @@ package ru.titeha.svetoplan.core.model
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -32,15 +33,15 @@ class ModelTypesTest {
   @Test
   fun sunEvents_allFieldsNullWhenAbsent() {
     val e = SunEvents(null, null, null, null, null, null, null, null, null)
-    assertFalse(e.rise != null)
-    assertFalse(e.set != null)
-    assertFalse(e.noon != null)
-    assertFalse(e.civilDawn != null)
-    assertFalse(e.civilDusk != null)
-    assertFalse(e.nauticalDawn != null)
-    assertFalse(e.nauticalDusk != null)
-    assertFalse(e.astroDawn != null)
-    assertFalse(e.astroDusk != null)
+    assertNull(e.rise)
+    assertNull(e.set)
+    assertNull(e.noon)
+    assertNull(e.civilDawn)
+    assertNull(e.civilDusk)
+    assertNull(e.nauticalDawn)
+    assertNull(e.nauticalDusk)
+    assertNull(e.astroDawn)
+    assertNull(e.astroDusk)
   }
 
   @Test
