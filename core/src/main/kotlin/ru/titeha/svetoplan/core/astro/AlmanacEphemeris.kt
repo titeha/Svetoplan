@@ -14,6 +14,7 @@ import ru.titeha.svetoplan.core.model.MoonPhase
 import ru.titeha.svetoplan.core.model.SkyPosition
 import ru.titeha.svetoplan.core.model.SunEvents
 import java.time.Instant
+import kotlin.math.roundToInt
 
 /**
  * Состояние запроса положения небесного тела.
@@ -95,17 +96,17 @@ object AlmanacEphemeris : Ephemeris {
     MoonEvents(null, null)
   }
 
-  override fun moonInfo(instant: Instant): MoonInfo = try {
+  override fun moonInfo(instant: Instant): MoonInfo? = try {
     val i = moonIllumination(instant)
     MoonInfo(
       fraction = i.fraction,
       phaseAngleDeg = i.phaseAngleDeg,
-      phase = phase(i.phase),
+      phase = moonPhaseOf(i.phase),
       waxing = i.waxing,
     )
   } catch (e: AlmanacOutOfRangeException) {
-    // Вне диапазона almanac: нейтральное состояние вместо выброса (DL-20).
-    MoonInfo(0.0, 0.0, MoonPhase.NEW, false)
+    // Вне диапазона almanac: данные отсутствуют — не выдумываем «новолуние» (DL-20).
+    null
   }
 
   override fun sunAltitudeEvents(
@@ -138,7 +139,14 @@ object AlmanacEphemeris : Ephemeris {
   private fun first(events: List<io.openwaters.almanac.MoonEvent>, kind: MoonEventKind): Instant? =
     events.firstOrNull { it.kind == kind }?.time
 
-  /** Перевод синдической фазы (0..1) в одну из 8 фаз по октантам. */
-  private fun phase(phaseSynodic: Double): MoonPhase =
-    MoonPhase.values()[((phaseSynodic * 8.0).toInt()).coerceIn(0, 7)]
+  /**
+   * Перевод синдической фазы (0..1) в одну из 8 фаз по октантам. Квант — октант, центрированный
+   * на точной фазе: вход — синдический цикл [0,1) 0 = новолуние (см.
+   * io.openwaters.almanac.Illumination).
+   */
+  internal fun moonPhaseOf(phaseSynodic: Double): MoonPhase {
+    val octant = (phaseSynodic * 8.0).roundToInt() % 8
+    return MoonPhase.values()[octant]
+  }
+
 }

@@ -1,8 +1,11 @@
 package ru.titeha.svetoplan.core.astro
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import ru.titeha.svetoplan.core.model.MoonPhase
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.math.abs
@@ -30,9 +33,10 @@ class EphemerisTest {
 
   /** Событие не null и отличается от эталона не более чем на ±2 минуты. */
   private fun assertWithin2min(expected: Instant, actual: Instant?) {
-    assertTrue("expected event within 2 min of $expected but was $actual", actual != null)
+    assertNotNull("expected event within 2 min of $expected but was $actual", actual)
+    val actualNotNull = requireNotNull(actual)
     assertTrue("expected event within 2 min of $expected but was $actual",
-      abs(actual!!.toEpochMilli() - expected.toEpochMilli()) <= 120_000L)
+      abs(actualNotNull.toEpochMilli() - expected.toEpochMilli()) <= 120_000L)
   }
 
   private fun localDayMsK(date: String): Pair<Instant, Instant> {
@@ -89,10 +93,26 @@ class EphemerisTest {
 
   @Test
   fun moonInfo_21_06_isFinite() {
-    val info = ephemeris.moonInfo(Instant.parse("2026-06-21T12:00:00Z"))
+    val info = requireNotNull(
+      ephemeris.moonInfo(Instant.parse("2026-06-21T12:00:00Z")),
+    ) { "moonInfo must be non-null for an in-range date" }
     assertTrue(info.fraction.isFinite())
     assertTrue(info.phaseAngleDeg.isFinite())
     assertTrue("доля освещённой части в 0..1", info.fraction in 0.0..1.0)
+  }
+
+  @Test
+  fun moonPhaseOf_maps_octants() {
+    // Октанты центрируются на точных фазах: 0 = новолуние (см. io.openwaters.almanac.Illumination).
+    assertEquals(MoonPhase.NEW, AlmanacEphemeris.moonPhaseOf(0.0))
+    assertEquals(MoonPhase.WAXING_CRESCENT, AlmanacEphemeris.moonPhaseOf(0.1))
+    assertEquals(MoonPhase.FIRST_QUARTER, AlmanacEphemeris.moonPhaseOf(0.25))
+    assertEquals(MoonPhase.WAXING_GIBBOUS, AlmanacEphemeris.moonPhaseOf(0.4))
+    assertEquals(MoonPhase.FULL, AlmanacEphemeris.moonPhaseOf(0.5))
+    assertEquals(MoonPhase.WANING_GIBBOUS, AlmanacEphemeris.moonPhaseOf(0.6))
+    assertEquals(MoonPhase.LAST_QUARTER, AlmanacEphemeris.moonPhaseOf(0.75))
+    assertEquals(MoonPhase.WANING_CRESCENT, AlmanacEphemeris.moonPhaseOf(0.9))
+    assertEquals(MoonPhase.NEW, AlmanacEphemeris.moonPhaseOf(0.95))
   }
 
   @Test
@@ -101,7 +121,7 @@ class EphemerisTest {
     val instant = Instant.parse("2101-01-01T00:00:00Z")
     assertTrue(ephemeris.sunPosition(instant, moscowObserver) is SkyResult.OutOfRange)
     assertTrue(ephemeris.moonPosition(instant, moscowObserver) is SkyResult.OutOfRange)
-    assertTrue(ephemeris.moonInfo(instant).fraction.isFinite())
+    assertNull("moonInfo outside almanac range must be null (DL-20)", ephemeris.moonInfo(instant))
 
     // Окно суток, приходящееся за границу диапазона — тоже без выброса (null-события).
     val (start, end) = localDayMsK("2101-01-01")

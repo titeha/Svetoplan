@@ -70,13 +70,18 @@ interface Ephemeris {
   /** События Луны (восход/закат) за окно [dayStartUtc, dayEndUtc) с высотой глаз [eyeHeightM]. */
   fun moonEvents(dayStartUtc: Instant, dayEndUtc: Instant, observer: Observer, eyeHeightM: Double = 0.0): MoonEvents
 
-  /** Состояние Луны в момент [instant]: доля освещённой части, фаза, направление растущая/убывающая. */
-  fun moonInfo(instant: Instant): MoonInfo
+  /**
+   * Состояние Луны в момент [instant]: доля освещённой части, фаза, направление
+   * растущая/убывающая. Вне диапазона almanac — `null` (состояния, которого нет, не выдумываем;
+   * см. docs/DECISIONS-LOG.md, DL-20).
+   */
+  fun moonInfo(instant: Instant): MoonInfo?
 
   /**
    * Моменты пересечения Солнцем заданной высоты [altitudeDeg] за окно [dayStartUtc, dayEndUtc)
-   * (нерефрактированный геометрический центр, без `horizonDip`). Порядок — по времени: сначала
-   * восход (rising), затем закат (falling).
+   * (нерефрактированный геометрический центр, без `horizonDip`). Порядок — хронологический
+   * (моменты идут по возрастанию времени; первый может быть закатом, если окно начинается
+   * после восхода).
    */
   fun sunAltitudeEvents(dayStartUtc: Instant, dayEndUtc: Instant, observer: Observer, altitudeDeg: Double): List<Instant>
 }
