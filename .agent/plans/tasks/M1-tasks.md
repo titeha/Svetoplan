@@ -157,6 +157,52 @@ API (см. `02-TECH-SPEC.md` §4.2): интерфейс `Ephemeris` с мето�
 
 ---
 
+## M1-02b-fix — Исправить замечания аудита M1-02b (блокирующие)
+
+Подробно: `.agent/plans/audit/M1-02b-review.md` (REQUEST CHANGES). Исполнитель тот же:
+Ornith-1.5-35B-A3B Q6_K_L, контекст 128k. Без нового объёма — только пункты ниже.
+
+### Окружение
+
+То же, что в M1-02b: Windows 11 / PowerShell 5.1 (`.\gradlew`), репозиторий
+`W:\Projects\Android\Svetoplan` ветка `master`, JDK — JBR (toolchain 21 сам), Kotlin 2.5.0,
+JUnit 4. При «синтаксической ошибке в валидном коде» — `.\gradlew --stop`, не чинить код.
+Almanac-исходники (`io/openwaters/almanac`) не трогать; новых зависимостей нет.
+
+### Разрешённые файлы
+
+- `core/src/main/kotlin/ru/titeha/svetoplan/core/astro/Ephemeris.kt`
+- `core/src/main/kotlin/ru/titeha/svetoplan/core/astro/AlmanacEphemeris.kt`
+- `core/src/test/kotlin/ru/titeha/svetoplan/core/astro/` (правки + новый тест маппинга фаз)
+
+### Сделать
+
+1. `moonInfo(instant): MoonInfo?` — вне диапазона almanac возвращать `null`, НЕ
+   `MoonInfo(0.0, 0.0, NEW, false)` (выдуманные данные запрещены, DL-20). Обновить KDoc
+   интерфейса и `EphemerisTest.outOfRange_doesNotThrow` (assertNull для moonInfo).
+2. Маппинг фаз: `(phaseSynodic * 8.0).roundToInt() % 8` вместо `floor` (октанты центрируются
+   на точных фазах; вход — синдический цикл [0,1), 0 = новолуние, см. `Illumination.kt`).
+   Функцию сделать `internal` (например, `moonPhaseOf`) и добавить тесты границ:
+   0.0→NEW, 0.1→WAXING_CRESCENT, 0.25→FIRST_QUARTER, 0.4→WAXING_GIBBOUS, 0.5→FULL,
+   0.6→WANING_GIBBOUS, 0.75→LAST_QUARTER, 0.9→WANING_CRESCENT, 0.95→NEW.
+3. `EphemerisTest.assertWithin2min`: убрать `actual!!` (assertNotNull + локальная val).
+4. KDoc `Ephemeris.sunAltitudeEvents`: порядок «хронологический», убрать обещание
+   «сначала восход».
+
+### Критерии самопроверки (выполнить ДО отчёта, вывод приложить)
+
+1. `.\gradlew :core:test :app:testDebugUnitTest` — BUILD SUCCESSFUL, 0 failed; эталонные
+   тесты M1-02b по-прежнему проходят с ±2 мин (не ослаблять).
+2. `.\gradlew :app:assembleDebug` — BUILD SUCCESSFUL.
+3. `git --no-pager diff --stat HEAD~1` — только разрешённые файлы.
+4. В коде нет `!!`; вне диапазона нет выдуманных значений (null/OutOfRange/пустой список).
+5. Тест маппинга фаз покрывает все 9 граничных значений из п.2.
+6. Один коммит; отчёт по §8 `AGENTS.md`.
+
+Коммит: `fix(astro): nullable moonInfo and centered moon phase octants`
+
+---
+
 ## M1-02c — Золотой и синий час (интервалы)
 
 Разрешённые файлы: `core/src/main/kotlin/ru/titeha/svetoplan/core/astro/` (новый файл
