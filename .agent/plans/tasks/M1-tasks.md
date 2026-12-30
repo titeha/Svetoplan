@@ -332,19 +332,62 @@ Almanac-исходники (`io/openwaters/almanac`) не трогать; нов
 
 ## M1-06 — Часовой пояс места
 
-Разрешённые файлы:
-- `core/src/main/kotlin/ru/titeha/svetoplan/core/geo/TimeZoneTable.kt` (или `astion/` — по §3
-  `core/model`/`astro`; выбрать `core/model`)
-- `app/src/main/assets/cities.json` (новый, ~100 строк РФ/СНГ по §4.5)
-- тесты `core/src/test/kotlin/...`
+Исполнитель: `G:\Models\bartowski\Ornith-1.5-35B-A3B-GGUF\Ornith-1.5-35B-A3B-Q6_K_L.gguf`,
+контекст 128k. Ревью: GLM-4.7-Flash + аудит планировщика.
 
-Сделать:
-1. `TimeZoneResolver` (в `:core`): поиск по городу (таблица), по IANA ID, по смещению;
-   `resolve(zoneId: String)` с валидацией.
-2. Таблица город→ZoneId из §4.5 (минимум все города из таблицы + расширить до ~100 РФ/СНГ).
-3. Тесты: Москва/Владивосток/Калининград; `Europe/Berlin` в день перевода часов (23 ч и 25 ч
-   суток, §4.5); несуществующее локальное время сдвигается вперёд; повторяющееся — ранним смещением.
+### Окружение
+
+- Windows 11, **PowerShell 5.1**: Gradle — `.\gradlew <задачи>` (не bash). При «синтаксической
+  ошибке в валидном коде» — `.\gradlew --stop`, код не чинить.
+- Репозиторий: `W:\Projects\Android\Svetoplan`, ветка `master`. JDK — JBR, toolchain 21 сам.
+- Gradle 9.8.1, AGP 9.4.1, Kotlin 2.5.0; `:core` — Kotlin/JVM (java.time доступен), JUnit 4.
+- Уже есть: `core/model/` (GeoPoint, SkyPosition, SunEvents, MoonInfo, TimeInterval),
+  `core/astro/` (Ephemeris, AlmanacEphemeris, GoldenHour). Сутки в поясе места пока
+  считаются в тестах через ZoneOffset — этот шаг даёт полноценный ZoneId.
+- Спецификация: `02-TECH-SPEC.md` §4.5 (таблица городов, правила DST: правила из ZoneId,
+  не из таблицы; сутки 23–25 ч).
+- **Файлы планировщика (`.agent/plans/**`) НЕ редактировать.** Отчёт — файлом в
+  `.agent/reports/M1-06.md` (gitignored) + кратко в чат; в `docs/` файлы не создавать.
+  Один коммит. Новых зависимостей нет (парсинг JSON в этом шаге не нужен — таблица в коде).
+
+### Разрешённые файлы
+
+- `core/src/main/kotlin/ru/titeha/svetoplan/core/model/TimeZoneTable.kt` (+ `TimeZoneResolver.kt`)
+- `app/src/main/assets/cities.json` (новый, ~100 строк РФ/СНГ по §4.5)
+- `core/src/test/kotlin/ru/titeha/svetoplan/core/model/`
+
+### Сделать
+
+1. `TimeZoneResolver` (в `:core`, пакет `core/model`): поиск по городу (таблица), по IANA ID,
+   по смещению; `resolve(zoneId: String)` с валидацией (невалидный ID — явная ошибка/результат,
+   не молчаливый дефолт).
+2. Таблица город→ZoneId из §4.5 (минимум все города из таблицы спеки + расширить до ~100
+   РФ/СНГ). `cities.json` — те же данные для будущего UI (M1-04a); формат простой:
+   `[{"city": "...", "zoneId": "..."}]`; данные в коде и в JSON должны совпадать
+   (проверить тестом нельзя напрямую — сверить выборочно и написать в отчёте, как сверял).
+3. Тесты: Москва/Владивосток/Калининград (верные ZoneId и смещения); `Europe/Berlin` в день
+   перевода часов (сутки 23 ч и 25 ч, §4.5); несуществующее локальное время (весенний пропуск)
+   сдвигается вперёд; повторяющееся (осенний повтор) — ранним смещением. Использовать
+   `ZoneId`/`ZonedDateTime` правила, не хардкодить смещения в логике.
 4. В UI пока НЕ подключать (будет M1-04a).
+
+### Критерии самопроверки (выполнить ДО отчёта, вывод приложить)
+
+1. `.\gradlew :core:test :app:testDebugUnitTest` — BUILD SUCCESSFUL, 0 failed; в отчёте —
+   фактическое число тестов core и app отдельно.
+2. `.\gradlew :app:assembleDebug` — BUILD SUCCESSFUL.
+3. `Get-ChildItem core\src\main\kotlin\ru,core\src\test -Recurse -Filter *.kt | Select-String -Pattern 'import android\.|!!'`
+   — пусто.
+4. `cities.json` валиден: `Get-Content app\src\main\assets\cities.json -Raw | ConvertFrom-Json`
+   без ошибок; строк ~100; все zoneId из JSON существуют: проверить тестом в core против
+   `ZoneId.getAvailableZoneIds()` (список zoneId продублировать в тесте или читать JSON
+   из теста через относительный путь `../app/src/main/assets/cities.json` — выбрать
+   простое и описать в отчёте).
+5. `git --no-pager diff --stat HEAD~1` — только разрешённые файлы; `.agent/plans/**`, `docs/`
+   не тронуты.
+6. Один коммит с сообщением ниже; отчёт — `.agent/reports/M1-06.md` + чат, дата фактическая.
+
+Коммит: `feat(geo): add offline city to ZoneId table and resolver`
 
 Коммит: `feat(geo): add offline city to ZoneId table and resolver`
 

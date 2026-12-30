@@ -21,6 +21,7 @@ keystore.properties
 /.claude/
 /.gigacode/
 /.pi/
+/.kotlin/
 
 # .agent: в git идут только планы и рабочие материалы
 /.agent/*
