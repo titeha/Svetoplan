@@ -1,0 +1,386 @@
+[
+  {
+    "city": "Калининград",
+    "zoneId": "Europe/Kaliningrad"
+  },
+  {
+    "city": "Балтийск",
+    "zoneId": "Europe/Kaliningrad"
+  },
+  {
+    "city": "Москва",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Санкт-Петербург",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Сочи",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Мурманск",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Казань",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Нижний Новгород",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Волгоград",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Уфа",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Пермь",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Саранск",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Йошкар-Ола",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Чебоксары",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Иваново",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Тверь",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Рязань",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Калуга",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Брянск",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Курск",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Белгород",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Воронеж",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Смоленск",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Псков",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Великий Новгород",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Ростов-на-Дону",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Краснодар",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Ставрополь",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Астрахань",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Тула",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Липецк",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Орёл",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Ярославль",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Архангельск",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Петрозаводск",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Череповец",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Кострома",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Вологда",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Сыктывкар",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Владикавказ",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Грозный",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Махачкала",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Элиста",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Симферополь",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Севастополь",
+    "zoneId": "Europe/Moscow"
+  },
+  {
+    "city": "Самара",
+    "zoneId": "Europe/Samara"
+  },
+  {
+    "city": "Тольятти",
+    "zoneId": "Europe/Samara"
+  },
+  {
+    "city": "Ижевск",
+    "zoneId": "Europe/Samara"
+  },
+  {
+    "city": "Саратов",
+    "zoneId": "Europe/Saratov"
+  },
+  {
+    "city": "Энгельс",
+    "zoneId": "Europe/Saratov"
+  },
+  {
+    "city": "Екатеринбург",
+    "zoneId": "Asia/Yekaterinburg"
+  },
+  {
+    "city": "Челябинск",
+    "zoneId": "Asia/Yekaterinburg"
+  },
+  {
+    "city": "Тюмень",
+    "zoneId": "Asia/Yekaterinburg"
+  },
+  {
+    "city": "Оренбург",
+    "zoneId": "Asia/Yekaterinburg"
+  },
+  {
+    "city": "Курган",
+    "zoneId": "Asia/Yekaterinburg"
+  },
+  {
+    "city": "Магнитогорск",
+    "zoneId": "Asia/Yekaterinburg"
+  },
+  {
+    "city": "Набережные Челны",
+    "zoneId": "Asia/Yekaterinburg"
+  },
+  {
+    "city": "Омск",
+    "zoneId": "Asia/Omsk"
+  },
+  {
+    "city": "Тобольск",
+    "zoneId": "Asia/Omsk"
+  },
+  {
+    "city": "Новосибирск",
+    "zoneId": "Asia/Novosibirsk"
+  },
+  {
+    "city": "Барнаул",
+    "zoneId": "Asia/Novosibirsk"
+  },
+  {
+    "city": "Кемерово",
+    "zoneId": "Asia/Novosibirsk"
+  },
+  {
+    "city": "Рубцовск",
+    "zoneId": "Asia/Novosibirsk"
+  },
+  {
+    "city": "Красноярск",
+    "zoneId": "Asia/Krasnoyarsk"
+  },
+  {
+    "city": "Норильск",
+    "zoneId": "Asia/Krasnoyarsk"
+  },
+  {
+    "city": "Абакан",
+    "zoneId": "Asia/Krasnoyarsk"
+  },
+  {
+    "city": "Кызыл",
+    "zoneId": "Asia/Krasnoyarsk"
+  },
+  {
+    "city": "Иркутск",
+    "zoneId": "Asia/Irkutsk"
+  },
+  {
+    "city": "Улан-Удэ",
+    "zoneId": "Asia/Irkutsk"
+  },
+  {
+    "city": "Братск",
+    "zoneId": "Asia/Irkutsk"
+  },
+  {
+    "city": "Чита",
+    "zoneId": "Asia/Chita"
+  },
+  {
+    "city": "Якутск",
+    "zoneId": "Asia/Yakutsk"
+  },
+  {
+    "city": "Нерюнгри",
+    "zoneId": "Asia/Yakutsk"
+  },
+  {
+    "city": "Владивосток",
+    "zoneId": "Asia/Vladivostok"
+  },
+  {
+    "city": "Хабаровск",
+    "zoneId": "Asia/Vladivostok"
+  },
+  {
+    "city": "Благовещенск",
+    "zoneId": "Asia/Vladivostok"
+  },
+  {
+    "city": "Уссурийск",
+    "zoneId": "Asia/Vladivostok"
+  },
+  {
+    "city": "Южно-Сахалинск",
+    "zoneId": "Asia/Sakhalin"
+  },
+  {
+    "city": "Корсаков",
+    "zoneId": "Asia/Sakhalin"
+  },
+  {
+    "city": "Холмск",
+    "zoneId": "Asia/Sakhalin"
+  },
+  {
+    "city": "Магадан",
+    "zoneId": "Asia/Magadan"
+  },
+  {
+    "city": "Петропавловск-Камчатский",
+    "zoneId": "Asia/Kamchatka"
+  },
+  {
+    "city": "Анадырь",
+    "zoneId": "Asia/Anadyr"
+  },
+  {
+    "city": "Минск",
+    "zoneId": "Europe/Minsk"
+  },
+  {
+    "city": "Кишинёв",
+    "zoneId": "Europe/Chisinau"
+  },
+  {
+    "city": "Тирасполь",
+    "zoneId": "Europe/Chisinau"
+  },
+  {
+    "city": "Алматы",
+    "zoneId": "Asia/Almaty"
+  },
+  {
+    "city": "Астана",
+    "zoneId": "Asia/Almaty"
+  },
+  {
+    "city": "Шымкент",
+    "zoneId": "Asia/Almaty"
+  },
+  {
+    "city": "Ташкент",
+    "zoneId": "Asia/Tashkent"
+  },
+  {
+    "city": "Душанбе",
+    "zoneId": "Asia/Dushanbe"
+  },
+  {
+    "city": "Ашхабат",
+    "zoneId": "Asia/Ashgabat"
+  },
+  {
+    "city": "Бишкек",
+    "zoneId": "Asia/Bishkek"
+  },
+  {
+    "city": "Ереван",
+    "zoneId": "Asia/Yerevan"
+  },
+  {
+    "city": "Баку",
+    "zoneId": "Asia/Baku"
+  },
+  {
+    "city": "Тбилиси",
+    "zoneId": "Asia/Tbilisi"
+  }
+]
