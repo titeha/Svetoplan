@@ -2,7 +2,8 @@ package ru.titeha.svetoplan
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import org.junit.Rule
 import org.junit.Test
 
@@ -25,7 +26,9 @@ class MainActivitySmokeTest {
   @Test
   fun smoke_startTabLabelIsDisplayed() {
     // Метка стартовой вкладки «Сейчас» должна быть отображена сразу после запуска.
+    // Тексту «Сейчас» соответствуют два узла (метка вкладки и заголовок экрана-заглушки),
+    // поэтому берём первый — проверяем, что хотя бы один виден (проверено на устройстве).
     val label = composeTestRule.activity.getString(R.string.nav_now)
-    composeTestRule.onNodeWithText(label).assertIsDisplayed()
+    composeTestRule.onAllNodesWithText(label).onFirst().assertIsDisplayed()
   }
 }
