@@ -147,6 +147,70 @@
 
 ---
 
+## M0-05-fix — Smoke через Compose UI Test (DL-21) + косметика тестов
+
+Подробно: `.agent/plans/audit/M0-05-review.md` (REQUEST CHANGES) и
+`.agent/plans/audit/M0-05-depcheck.md` (проверка зависимостей). Исполнитель:
+Ornith-1.5-35B-A3B Q6_K_L (или 9B), контекст 128k. Без нового объёма.
+
+### Окружение
+
+- Windows 11, **PowerShell 5.1**: Gradle — `.\gradlew <задачи>` (не bash). При «синтаксической
+  ошибке в валидном коде» — `.\gradlew --stop`, код не чинить.
+- Репозиторий: `W:\Projects\Android\Svetoplan`, ветка `master`. JDK — JBR, toolchain 21 сам.
+- Gradle 9.8.1, AGP 9.4.1 (встроенный Kotlin), Kotlin 2.5.0, Compose BOM 2026.12.00, JUnit 4.
+- **Владелец разрешил (DL-21)** добавить ровно две тестовые зависимости Compose (BOM-версии):
+  `androidx.compose.ui:ui-test-junit4` (androidTestImplementation) и
+  `androidx.compose.ui:ui-test-manifest` (debugImplementation). Проверены SHA-1/состав/лицензии.
+  Другие зависимости добавлять запрещено; версии в каталоге для этих двух НЕ указывать
+  (управляются BOM).
+- **Файлы планировщика (`.agent/plans/**`) НЕ редактировать.** Один коммит.
+- Устройство может быть отключено: живой прогон — если доступно, иначе честно
+  «не проверено на устройстве».
+
+### Разрешённые файлы
+
+- `gradle/libs.versions.toml` (только 2 новые записи библиотек без version)
+- `app/build.gradle.kts` (только androidTestImplementation platform(bom) + ui-test-junit4,
+  debugImplementation ui-test-manifest)
+- `app/src/androidTest/java/ru/titeha/svetoplan/MainActivitySmokeTest.kt`
+- `core/src/test/kotlin/ru/titeha/svetoplan/core/astro/PolarEventsTest.kt` (косметика)
+- `licenses/NOTICE.md` (добавить 2 тестовые зависимости: имя, версия 1.13.1/BOM, Apache 2.0, ссылка)
+
+### Сделать
+
+1. Подключить зависимости (см. выше). Espresso-зависимости не удалять.
+2. Переписать smoke: `createAndroidComposeRule<MainActivity>()`,
+   `composeTestRule.onNodeWithText(activity.getString(R.string.nav_now)).assertIsDisplayed()`
+   (строку брать из ресурсов, не литералом). KDoc исправить: убрать неверное обоснование
+   про «Espresso видит accessibility-semantics».
+3. Косметика `PolarEventsTest` (аудит M1-03): переписать искажённые комментарии по-русски
+   («appearse места» → «поясе места», «транжет Солница испускается» → «верхний транзит
+   Солнца наступает», «под горизом» → «под горизонтом», «Часовые пояс» → «Часовой пояс»,
+   «должен be non-null» → «должен быть не null»); `actual!!` → `requireNotNull`;
+   самодельный `abs(Long)` → `kotlin.math.abs`.
+4. `licenses/NOTICE.md`: добавить ui-test-junit4 и ui-test-manifest (тестовые, Apache 2.0).
+
+### Критерии самопроверки (выполнить ДО отчёта, вывод приложить)
+
+1. `.\gradlew :app:assembleDebugAndroidTest` — BUILD SUCCESSFUL.
+2. `.\gradlew :core:test :app:testDebugUnitTest :app:assembleDebug` — BUILD SUCCESSFUL,
+   0 failed; в отчёте — фактическое число тестов core и app отдельно.
+3. `.\gradlew :app:assembleRelease` — BUILD SUCCESSFUL (test-manifest не попадает в release;
+   debugImplementation).
+4. Если устройство подключено (`adb devices`): `.\gradlew :app:connectedDebugAndroidTest` —
+  BUILD SUCCESSFUL; иначе в отчёте «не проверено на устройстве: устройство недоступно».
+5. `!!` в нашем коде нет:
+   `Get-ChildItem core\src\main\kotlin\ru,core\src\test -Recurse -Filter *.kt | Select-String -Pattern '!!'`
+   — пусто (вендоренный almanac не проверяем и не трогаем).
+6. `git --no-pager diff --stat HEAD~1` — только разрешённые файлы; `.agent/plans/**` не тронуты;
+   в каталоге у новых записей нет version.
+7. Один коммит; отчёт по §8 `AGENTS.md`; дата — фактическая.
+
+Коммит: `test(app): use compose ui test for instrumentation smoke (DL-21)`
+
+---
+
 ## M0-07a-fix — Вернуть submodule almanac на v0.16.0
 
 Подробно: `.agent/plans/audit/M0-07a-review.md` (REQUEST CHANGES).

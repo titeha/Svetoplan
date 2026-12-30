@@ -236,3 +236,20 @@
   silent clamp дат (маскирует ошибку — отклонено).
 - Последствия: карточка M1-05 (датапикер 2000–2100), M1-02b (обёртка), M1-03/04a (состояние).
 - Статус: действует
+
+### DL-21 — Тестовые зависимости Compose UI Test (ui-test-junit4 + ui-test-manifest)
+- Дата: 30.12.2026
+- Решение: владелец разрешил добавить androidTestImplementation androidx.compose.ui:ui-test-junit4
+  и debugImplementation androidx.compose.ui:ui-test-manifest (версии из BOM 2026.12.00 = 1.13.1)
+  для instrumentation smoke M0-05 — при условии проверки на закладки/зловреды.
+- Проверка выполнена планировщиком (протокол: .agent/plans/audit/M0-05-depcheck.md):
+  SHA-1 скачанных с dl.google.com артефактов совпадают с опубликованными и с Gradle-кэшем
+  (ui-test-junit4-android, ui-test-manifest, ui-test-android); состав: только классы
+  androidx.compose.ui.test.*, нативных библиотек нет, разрешений в манифестах нет;
+  ui-test-manifest объявляет ComponentActivity только для debug; лицензии Apache 2.0.
+  Ограничение: проверка происхождения/целостности/состава, не полный аудит байткода.
+- Почему: Espresso ViewMatchers не видят Compose-текст; без ui-test-junit4 smoke заведомо
+  падает на устройстве (аудит M0-05).
+- Альтернативы: smoke через ActivityScenario без зависимостей (слабее, отклонено владельцем).
+- Последствия: карточка M0-05-fix; licenses/NOTICE.md дополнить тестовыми зависимостями.
+- Статус: действует
