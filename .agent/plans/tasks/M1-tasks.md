@@ -393,6 +393,57 @@ Almanac-исходники (`io/openwaters/almanac`) не трогать; нов
 
 ---
 
+## M1-06-fix — Исправить привязки город→зона (аудит M1-06)
+
+Подробно: `.agent/plans/audit/M1-06-review.md` (REQUEST CHANGES). Исполнитель тот же:
+Ornith-1.5-35B-A3B Q6_K_L, контекст 128k. Без нового объёма.
+
+### Окружение
+
+То же, что в M1-06: Windows 11 / PowerShell 5.1 (`.\gradlew`), репозиторий
+`W:\Projects\Android\Svetoplan` ветка `master`, JDK — JBR (toolchain 21 сам), Kotlin 2.5.0,
+JUnit 4. При «синтаксической ошибке в валидном коде» — `.\gradlew --stop`, код не чинить.
+**`.agent/plans/**` и `docs/` не трогать**; отчёт — `.agent/reports/M1-06-fix.md` + чат.
+Один коммит, автор — репозитория по умолчанию (не задавать своего), сообщение — из карточки.
+
+### Разрешённые файлы
+
+- `core/src/main/kotlin/ru/titeha/svetoplan/core/model/TimeZoneTable.kt`
+- `app/src/main/assets/cities.json`
+- `core/src/test/kotlin/ru/titeha/svetoplan/core/model/TimeZoneTableTest.kt`
+  (+ `TimeZoneResolverTest.kt` при необходимости)
+
+### Сделать (проверено аудитором по timeanddate.com 30.12.2026)
+
+1. Исправить привязки (и перегенерировать cities.json из таблицы):
+   - Уфа → `Asia/Yekaterinburg` (+5)
+   - Пермь → `Asia/Yekaterinburg` (+5)
+   - Набережные Челны → `Europe/Moscow` (+3)
+   - Астрахань → `Europe/Astrakhan` (+4)
+   - Благовещенск → `Asia/Yakutsk` (+9)
+   - Тобольск → `Asia/Yekaterinburg` (+5)
+2. «Ашхабат» → «Ашхабад» (таблица + JSON).
+3. Регрессионный тест: стандартное смещение (winter instant) для этих 6 городов равно
+   ожидаемому (+5/+5/+3/+4/+9/+5) — через `ZoneId.rules.getOffset(...)`, не хардкод в логике.
+4. `tableHasExpectedCities`: `== 96` → `>= 90` (обязательные зоны уже проверяются отдельно).
+5. Опечатки в комментариях: «пос/посы» → «пояс/пояса», «Раочая» → «Рабочая»,
+   «харкодятся» → «хардкодятся».
+
+### Критерии самопроверки (выполнить ДО отчёта, вывод приложить)
+
+1. `.\gradlew :core:test :app:testDebugUnitTest` — BUILD SUCCESSFUL, 0 failed; число тестов
+   core и app отдельно; citiesJsonMatchesTable проходит (JSON синхронен).
+2. `.\gradlew :app:assembleDebug` — BUILD SUCCESSFUL.
+3. Новый тест стандартных смещений 6 городов проходит; в отчёте — таблица
+   «город / зона / смещение».
+4. `git --no-pager diff --stat HEAD~1` — только разрешённые файлы; автор коммита —
+   репозитория по умолчанию (`git log -1 --format='%an <%ae>'`).
+5. Один коммит; отчёт — `.agent/reports/M1-06-fix.md` + чат, дата фактическая.
+
+Коммит: `fix(geo): correct city-to-zone mappings and Ashgabat spelling`
+
+---
+
 ## M1-04a — NowViewModel
 
 Разрешённые файлы: `app/src/main/java/ru/titeha/svetoplan/feature/now/**`.
