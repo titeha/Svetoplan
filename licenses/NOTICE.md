@@ -17,6 +17,8 @@
 | DataStore (preferences) | 1.3.0 | Apache License 2.0 | https://developer.android.com/jetpack/androidx/datastore |
 | JUnit (тесты) | 4.13.2 | Eclipse Public License 2.0 (EPL-2.0) | https://junit.org/junit4/ |
 | androidx.test (ext-junit, runner, espresso) | 1.3.0 / 1.7.0 / 3.7.0 | Apache License 2.0 | https://developer.android.com/tools/instrumentation-testing |
+| Compose UI Test: ui-test-junit4 (androidTest) | 1.13.1 (BOM) | Apache License 2.0 | https://developer.android.com/jetpack/compose/tools/compose-ui-test |
+| Compose UI Test: ui-test-manifest (debug) | 1.13.1 (BOM) | Apache License 2.0 | https://developer.android.com/jetpack/compose/tools/compose-ui-test |
 
 Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
 

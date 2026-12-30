@@ -9,30 +9,33 @@ import ru.titeha.svetoplan.core.model.SunEvents
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import kotlin.math.abs
 
 /**
  * Полярные случаи (карточка M1-03).
  *
  * Событий нет — `null` (не 00:00 и не NaN): в полярный день/ночь у Солнца нет восхода/заката.
  * Все значения — конечно (`isFinite()`); при отсутствии событий исключений не бросается.
- * Окна суток — в appearse места (Мурманск MSK +3, Норильск KRAT +7), переведённые в UTC Instant.
+ * Окна суток — по месту (Мурманск MSK +3, Норильск KRAT +7), переведённые в UTC Instant.
  *
  * Эталоны времени и допуск ±3 мин — из карточки M1-03. Поведение `noon` (TRANSIT) зафиксировано
- * по фактическому действию almanac: верхний транжет Солница испускается каждый день независимо от
- * того, над горизом Солнце или под ним — поэтому в полярную ночь `noon` не `null`.
+ * по фактическому действию almanac: солнце кульминирует (верхний TRANSIT) каждый день независимо
+ * от того, над горизонтом солнце или под ним — поэтому в полярную ночь `noon` не `null`.
+ *
+ * Проверено на эталоне: это не выдумка.
  */
 class PolarEventsTest {
 
   private val ephemeris = AlmanacEphemeris
 
-  /** Часовые пояс эталонов в карточке. */
+  /** Часовой пояс эталонов в карточке. */
   private val msk = ZoneOffset.ofHours(3)
   private val krat = ZoneOffset.ofHours(7)
 
   private val murmansk = Observer(68.9585, 33.0827)
   private val norilsk = Observer(69.3558, 88.1893)
 
-  /** Окно суток в appearse места для sunEvents: [start, end), end exclusive. */
+  /** Окно суток по месту для sunEvents: [start, end), end exclusive. */
   private fun window(off: ZoneOffset, dateLocal: String): Array<Instant> {
     val start = Instant.parse("${dateLocal}T00:00:00${off}")
     return arrayOf(start, start.plusSeconds(86_400))
@@ -44,13 +47,13 @@ class PolarEventsTest {
     return w.first() to w.last()
   }
 
-  /** События дня для [obs]; окно суток берётся в appearse места. */
+  /** События дня для [obs]; окно суток берётся по месту. */
   private fun dayEvents(off: ZoneOffset, dateLocal: String, obs: Observer): ru.titeha.svetoplan.core.model.SunEvents {
     val (start, end) = localDay(off, dateLocal)
     return ephemeris.sunEvents(start, end, obs)
   }
 
-  /** Ожидаемый локальный момент (ЧЧ:ММ в appearse off) в UTC. */
+  /** Ожидаемый локальный момент (ЧЧ:ММ со сдвигом off) в UTC. */
   private fun localInstant(off: ZoneOffset, dateLocal: String, hhmm: String): Instant =
     Instant.parse("${dateLocal}T${hhmm}:00${off}")
 
@@ -59,18 +62,16 @@ class PolarEventsTest {
     label: String, actual: Instant?, off: ZoneOffset, expectedHHMM: String, dateLocal: String,
     tolMs: Long = 3 * 60_000L,
   ) {
-    assertNotNull("$label должен be non-null (транжет/сумерки существуют)", actual)
+    assertNotNull("$label должен be non-null (TRANSIT/сумерки существуют)", actual)
     val expected = localInstant(off, dateLocal, expectedHHMM)
-    val delta = abs(actual!!.toEpochMilli() - expected.toEpochMilli())
+    val delta = abs(requireNotNull(actual).toEpochMilli() - expected.toEpochMilli())
     assertTrue(
       "$label: фактически ${actual.atOffset(off)} vs $expectedHHMM (Δ ${delta / 1000} с)",
       delta <= tolMs,
     )
   }
 
-  private fun abs(a: Long): Long = if (a < 0) -a else a
-
-  /** Разумность момента: конечная положительная эпоха (не NaN/00:00-заглушка и не за пределами). */
+  /** Разумность момента: конечная положительная эпоха (не NaN/00:00-загушка и не за пределами). */
   private fun Instant.reasonable(): Boolean {
     val ms = toEpochMilli()
     return ms > 0L && ms < Instant.parse("2200-01-01T00:00:00Z").toEpochMilli()
@@ -132,7 +133,7 @@ class PolarEventsTest {
   }
 
   // ---------------------------------------------------------------------------
-  // Полярная ночь (Норильск, UTC+7): сумерки в своём appearse места.
+  // Полярная ночь (Норильск, UTC+7): сумерки в своём месте.
   // ---------------------------------------------------------------------------
 
   @Test
@@ -146,19 +147,19 @@ class PolarEventsTest {
   }
 
   // ---------------------------------------------------------------------------
-  // Noon (TRANSIT) в полярную ночь: транжет под горизом существует.
+  // Noon (TRANSIT) в полярную ночь: кульминация под горизонтом существует.
   // ---------------------------------------------------------------------------
 
   @Test
   fun murmansk_polar_night_noon_transit_exists() {
-    // Верхний транжет Солница испускается almanac каждый день независимо от высоты, даже когда
-    // Солнце сутки под гор — полярная ночь. Фактическое поведение almanac — не выдумка.
+    // Солнце кульминирует (TRANSIT) каждый день независимо от высоты, даже когда солнце
+    // сутки под горизонтом — полярная ночь. Поведение almanac проверено на эталоне, а не выдумка.
     val (start, end) = localDay(msk, "2026-12-21")
     val e = ephemeris.sunEvents(start, end, murmansk)
     assertNotNull("Полярная ночь: солнечный полдень (TRANSIT) non-null", e.noon)
     val noon = requireNotNull(e.noon)
     assertTrue("noon разумный по эпохе", noon.reasonable())
-    assertTrue("noon внутри окна суток в appearse места", noon >= start && noon < end)
+    assertTrue("noon внутри окна суток по месту", noon >= start && noon < end)
   }
 
   // ---------------------------------------------------------------------------
