@@ -38,9 +38,11 @@ private const val BLUE_UPPER_DEG = -4.0
  * попала ровно на границы диапазона, отрезок считается входящим только для нижней границы (для
  * верхней - исходящим).
  *
- * Границы и сутки идут хронологическим порядком; отрезок, пересекающий полуночную границу локальных
- * суток, возвращается единым [TimeInterval]. Вырожденные отрезки (в т. ч. start == end после
- * добавления границ суток) отбрасываются - [TimeInterval] требует start < end.
+ * Границы и суток идут хронологическим порядком; каждый отрезок ограничен рамками местных суток
+ * ([dayStart, dayEnd)) — интервал никогда не переходит через полночь: всё, что выходит за границы
+ * окна, обрезается, поэтому интервал не разбивается на куски в соседних сутках. Вырожденные
+ * отрезки (в т. ч. start == end после добавления границ суток) отбрасываются - [TimeInterval]
+ * требует start < end.
  *
  * Если almanac вне диапазона поддерживаемых дат (DL-20), [Ephemeris.sunAltitudeEvents] возвращает
  * пустой список, а проверку высоты в середине возвращает [SkyResult.OutOfRange]; результат -
@@ -54,7 +56,8 @@ object GoldenHour {
    * @param dayStart начало локальных суток (полночь по месту), inclusive
    * @param dayEnd конец локальных суток (следующая полночь по месту), exclusive
    * @param mode режим определения (по умолчанию [GoldenHourMode.PHOTO_PILLS])
-   * @return 0, 1 или 2 интервала; интервал может переходить через полночь
+   * @return 0, 1 или 2 интервала; интервал находится внутри местных суток и не выходит за их
+   * границы
    */
   fun windows(
     ephemeris: Ephemeris,
@@ -70,7 +73,8 @@ object GoldenHour {
    *
    * @param dayStart начало локальных суток (полночь по месту), inclusive
    * @param dayEnd конец локальных суток (следующая полночь по месту), exclusive
-   * @return 0, 1 или 2 интервала; интервал может переходить через полночь
+   * @return 0, 1 или 2 интервала; интервал находится внутри местных суток и не выходит за их
+   * границы
    */
   fun blueWindows(
     ephemeris: Ephemeris,
@@ -130,7 +134,6 @@ object GoldenHour {
    * Высота Солнца (геометрический центр) в момент [time]; null - вне диапазона almanac
    * ([SkyResult.OutOfRange]).
    */
-
   private fun altitudeAt(ephemeris: Ephemeris, time: Instant, observer: Observer): Double? =
     when (val r = ephemeris.sunPosition(time, observer)) {
       is SkyResult.Success -> r.position.altDeg

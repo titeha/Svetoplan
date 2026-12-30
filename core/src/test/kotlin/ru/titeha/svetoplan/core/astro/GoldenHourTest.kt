@@ -21,7 +21,6 @@ class GoldenHourTest {
 
   private val eph: Ephemeris = AlmanacEphemeris
 
-
   /** Локальные сутки (полночь по месту) как Pair<start, end>; end exclusive. */
   private fun localDay(dateLocal: String): Pair<Instant, Instant> {
     val ld = LocalDate.parse(dateLocal)
@@ -175,7 +174,7 @@ class GoldenHourTest {
 
   @Test
   fun inclusion_rule_lower_inclusive_upper_exclusive() {
-    // Диапазол золотого часа PhotoPills: -4° ... +6°.
+    // Диапазон золотого часа PhotoPills: -4° ... +6°.
     assertTrue("altitude == lower (−4) включается", GoldenHour.inBand(-4.0, -4.0, 6.0))
     assertTrue("altitude внутри (+2) включается", GoldenHour.inBand(2.0, -4.0, 6.0))
     // Верхняя граница (+6) exclusively: точка ровно на ней — не входит.
