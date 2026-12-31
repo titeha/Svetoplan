@@ -512,6 +512,53 @@ JUnit 4. При «синтаксической ошибке в валидном 
 
 ---
 
+## M1-04a-fix — Граница DL-20, валидация пояса, мелочи (аудит M1-04a)
+
+Подробно: `.agent/plans/audit/M1-04a-review.md` (REQUEST CHANGES). Исполнитель тот же:
+Ornith-1.5-35B-A3B Q6_K_L, контекст 128k. Без нового объёма.
+
+### Окружение
+
+То же, что в M1-04a: Windows 11 / PowerShell 5.1 (`.\gradlew`), репозиторий
+`W:\Projects\Android\Svetoplan` ветка `master`, JDK — JBR (toolchain 21 сам), Kotlin 2.5.0,
+JUnit 4. При «синтаксической ошибке в валидном коде» — `.\gradlew --stop`, код не чинить.
+**`.agent/plans/**` и `docs/` не трогать**; отчёт — `.agent/reports/M1-04a-fix.md` + чат.
+Один коммит, автор — по умолчанию, сообщение — из карточки. Новых зависимостей нет.
+
+### Разрешённые файлы
+
+- `core/src/main/kotlin/ru/titeha/svetoplan/core/now/BuildNowState.kt`
+- `core/src/main/kotlin/ru/titeha/svetoplan/core/now/NowState.kt`
+- `core/src/test/kotlin/ru/titeha/svetoplan/core/now/BuildNowStateTest.kt`
+- `app/src/main/java/ru/titeha/svetoplan/feature/now/NowViewModel.kt`
+
+### Сделать
+
+1. **DL-20 включительно:** `outOfRange = date.year < START_YEAR || date.year > END_YEAR || …`
+   (2100 входит); KDoc END_YEAR — «включительно». Граничные тесты: 2000-01-01 → false;
+   1999-12-31 → true; 2100-12-31 → false и восход не null; 2101-01-01 → true.
+2. **setZoneId без краша:** валидация через `TimeZoneResolver.resolve`; `Invalid` — пояс
+   не менять, не бросать (KDoc зафиксировать). Импорт `core.model.TimeZoneResolver`.
+3. Дефолтный пояс — устройства: `ZoneId.systemDefault()` в NowViewModel (параметр
+   `initialZoneId` можно оставить, но дефолт — systemDefault) и в `NowState.initial`.
+4. Убрать `!!` из BuildNowStateTest (requireNotNull / safe-call после assertNotNull).
+5. Косметика комментариев: «эквалентен»→«эквивалентен», «дата/пос»→«дата/пояс»,
+   пробел в «должен быть[start < end]», KDoc `dayLengthHours` по-русски.
+
+### Критерии самопроверки (выполнить ДО отчёта, вывод приложить)
+
+1. `.\gradlew :core:test :app:testDebugUnitTest` — BUILD SUCCESSFUL, 0 failed; число тестов
+   core и app отдельно; эталоны ±2 мин не ослаблять; 4 граничных теста DL-20 проходят.
+2. `.\gradlew :app:assembleDebug` — BUILD SUCCESSFUL.
+3. `Get-ChildItem core\src\main\kotlin\ru,core\src\test -Recurse -Filter *.kt | Select-String -Pattern 'import android\.|!!'`
+   — пусто (выполнить реально и приложить вывод).
+4. `git --no-pager diff --stat HEAD~1` — только разрешённые файлы.
+5. Один коммит; отчёт — `.agent/reports/M1-04a-fix.md` + чат, дата фактическая.
+
+Коммит: `fix(now): inclusive DL-20 range, validated zone setter, device default zone`
+
+---
+
 ## M1-04b — UI «Сейчас»
 
 Разрешённые файлы: `app/.../feature/now/**`, `app/src/main/res/values/strings.xml`.
