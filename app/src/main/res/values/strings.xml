@@ -40,4 +40,54 @@
   <string name="ar_cardinal_nw">СЗ</string>
   <string name="ar_unavailable_title">AR недоступен</string>
   <string name="ar_unavailable_desc">Датчики ориентации не найдены на этом устройстве. Визир недоступен.</string>
+
+  <!-- Экран «Сейчас» (M1-04b, 05-UI-UX.md §4.2) -->
+  <string name="now_place_unknown">Точка не выбрана</string>
+  <string name="now_demo_moscow">Демо: Москва</string>
+  <string name="now_demo_hint">Координаты выбраны для демонстрации без геолокации. Геолокация — в M3.</string>
+  <string name="now_out_of_range">Дата вне поддерживаемого диапазона</string>
+  <string name="now_point_hint">Укажите точку</string>
+
+  <!-- Переключатель дней -->
+  <string name="now_day_today">Сегодня</string>
+  <string name="now_day_tomorrow">Завтра</string>
+  <string name="now_day_plus_three">+3 дня</string>
+
+  <!-- Подписи событий и hero-карточки -->
+  <string name="now_event_sunrise">Восход</string>
+  <string name="now_event_sunset">Закат</string>
+  <string name="now_event_golden_hour">Золотой час</string>
+  <string name="now_event_blue_hour">Синий час</string>
+  <string name="now_countdown_before">до начала %1$s</string>
+  <string name="now_countdown_in_progress">Идёт %1$s, до конца %2$s</string>
+  <string name="now_countdown_ongoing">уже идёт</string>
+
+  <!-- Строка «Восход / Закат» и «Синий час» -->
+  <string name="now_rise">Восход</string>
+  <string name="now_set">Закат</string>
+  <string name="now_not_rise">не восходит</string>
+  <string name="now_not_set">не заходит</string>
+  <string name="now_blue_hour">Синий час</string>
+
+  <!-- Карточки Солнце и Луна -->
+  <string name="now_sun_title">Солнце</string>
+  <string name="now_moon_title">Луна</string>
+  <string name="now_azimuth_label">аз.</string>
+  <string name="now_altitude_label">выс.</string>
+  <string name="now_angle_value">%1$s°</string>
+  <string name="now_moon_fraction">%1$s%%</string>
+  <string name="now_moon_rise">восход %1$s</string>
+  <string name="now_moon_set">закат %1$s</string>
+  <string name="now_moon_not_rise">не восходит</string>
+  <string name="now_moon_not_set">не заходит</string>
+
+  <!-- Названия фаз Луны (для карточки Луна) -->
+  <string name="now_phase_new">Новолуние</string>
+  <string name="now_phase_waxing_crescent">Растущий серп</string>
+  <string name="now_phase_first_quarter">Первая четверть</string>
+  <string name="now_phase_waxing_gibbous">Растущее полночие</string>
+  <string name="now_phase_full">Полнолуние</string>
+  <string name="now_phase_waning_gibbous">Убывающее полночие</string>
+  <string name="now_phase_last_quarter">Последняя четверть</string>
+  <string name="now_phase_waning_crescent">Убывающий серп</string>
 </resources>

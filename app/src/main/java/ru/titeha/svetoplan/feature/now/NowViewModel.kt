@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.titeha.svetoplan.core.astro.AlmanacEphemeris
@@ -42,6 +43,11 @@ class NowViewModel(
   private val _state = MutableStateFlow(initialState(currentZoneId.id))
   val state: StateFlow<NowState> = _state.asStateFlow()
 
+  // Отменяет предыдущий пересчёт перед запуском нового (M1-04b: борьба с гонкой пересчётов).
+  // По подряд вызванным сеттерам стартуют параллельные корутины; старый результат не должен
+  // перезаписать новый, поэтому перед новым launch предыдущий Job отменяется.
+  private var recalcJob: Job? = null
+
   // Входные данные для пересчёта.
   private var date: LocalDate = LocalDate.now(currentZoneId)
   private var zoneId: ZoneId = currentZoneId
@@ -50,7 +56,8 @@ class NowViewModel(
 
   /** Пересчёт состояния в фоновом диспетчере; результат — новое значение потока. */
   private fun recalculate() {
-    viewModelScope.launch {
+    recalcJob?.cancel()
+    recalcJob = viewModelScope.launch {
       val observer = point?.let { Observer(it.latDeg, it.lonDeg) }
       val newState = withContext(Dispatchers.Default) {
         BuildNowState.buildNowState(
