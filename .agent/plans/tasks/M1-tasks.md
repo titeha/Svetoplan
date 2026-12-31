@@ -444,18 +444,69 @@ JUnit 4. При «синтаксической ошибке в валидном 
 
 ---
 
-## M1-04a — NowViewModel
+## M1-04a — NowViewModel + состояние экрана «Сейчас»
 
-Разрешённые файлы: `app/src/main/java/ru/titeha/svetoplan/feature/now/**`.
+Исполнитель: `G:\Models\bartowski\Ornith-1.5-35B-A3B-GGUF\Ornith-1.5-35B-A3B-Q6_K_L.gguf`,
+контекст 128k. Ревью: GLM-4.7-Flash + аудит планировщика.
 
-Сделать: `NowViewModel` (StateFlow) с состоянием: точка (`GeoPoint`, высота глаз), дата (`LocalDate`
-в поясе места), `ZoneId`, `SunEvents`, `MoonInfo`, золотой/синий интервалы, `SunPosition`.
-Данные — из `Ephemeris` (через простой интерфейс/фабрику; ручной DI как в §3). Ошибки — в состояние.
-Смена даты/точки/пояса пересчитывает. Тесты: state после смены даты меняется (JUnit + coroutines-test
-не добавлять! — если нужен, сделать логику чистой функцией и тестировать её).
+### Окружение
 
-Важно: новых зависимостей не добавлять. Сделать расчёт состояния чистой функцией
-`buildNowState(...)` в `:core` (тестируется) и тонкий ViewModel.
+- Windows 11, **PowerShell 5.1**: Gradle — `.\gradlew <задачи>` (не bash). При «синтаксической
+  ошибке в валидном коде» — `.\gradlew --stop`, код не чинить.
+- Репозиторий: `W:\Projects\Android\Svetoplan`, ветка `master`. JDK — JBR, toolchain 21 сам.
+- Gradle 9.8.1, AGP 9.4.1, Kotlin 2.5.0; `:core` — Kotlin/JVM, JUnit 4; `:app` — Compose,
+  lifecycle-viewmodel-compose уже подключён (StateFlow/viewModelScope доступны).
+- Уже есть: `core/astro` (`Ephemeris`, `AlmanacEphemeris`: sunPosition/moonPosition →
+  `SkyResult`, sunEvents → `SunEvents` с null-полями, moonInfo → `MoonInfo?`,
+  sunAltitudeEvents), `GoldenHour.windows/blueWindows(ephemeris, dayStart, dayEnd, observer,
+  mode)`, `core/model` (`GeoPoint`, `TimeZoneResolver`, `TimeZoneTable`, `TimeInterval`…).
+  `feature/now/NowScreen.kt` — заглушка (UI будет в M1-04b, здесь НЕ переписывать).
+- **Новых зависимостей нет** (coroutines-test НЕ добавлять — логика тестируется чистой
+  функцией в :core). Сети и `android.*` в `:core` нет.
+- **`.agent/plans/**` и `docs/` не трогать**; отчёт — `.agent/reports/M1-04a.md` + чат.
+  Один коммит, автор — по умолчанию, сообщение — из карточки.
+
+### Разрешённые файлы
+
+- `core/src/main/kotlin/ru/titeha/svetoplan/core/now/` (новые: `NowState.kt`, `BuildNowState.kt`)
+- `core/src/test/kotlin/ru/titeha/svetoplan/core/now/`
+- `app/src/main/java/ru/titeha/svetoplan/feature/now/NowViewModel.kt` (новый; NowScreen не трогать)
+
+### Сделать
+
+1. `NowState` (data, immutable): точка `GeoPoint?` + высота глаз, дата `LocalDate` (в поясе
+   места), `ZoneId`, `SunEvents?`, `MoonInfo?`, золотой/синий `List<TimeInterval>`,
+   `SkyPosition?` (Солнце), флаги состояния: «нет точки» (события не считаются),
+   «вне диапазона дат» (DL-20: 2000–2100 границы приложения; almanac 1950–2101 —
+   `SkyResult.OutOfRange`/null не должны приводить к крашу или выдуманным значениям).
+2. `buildNowState(ephemeris, date, zoneId, observer?, eyeHeightM, nowInstant): NowState` —
+   чистая функция в `:core`. **Окно суток — местные сутки в zoneId через ZonedDateTime**
+   (23–25 ч при DST, не фиксированные 86400 с). Солнце/Луна — на `nowInstant`; события и
+   интервалы — за окно суток. Нет точки → состояние «нет точки» без расчётов.
+3. `NowViewModel` (тонкий): `StateFlow<NowState>`, сеттеры даты/точки/пояса/высоты глаз
+   пересчитывают через `buildNowState` (ручной DI: `Ephemeris` параметром, по умолчанию
+   `AlmanacEphemeris`); пересчёт в `viewModelScope` на `Dispatchers.Default`, без блокировок
+   main thread. Ошибки — в состояние, не краш.
+4. Тесты (JUnit 4, `:core`, без coroutines-test): Москва 24.12.2026 — sunEvents совпадают
+   с эталонами M1-02b (±2 мин), золотой/синий непустые; смена даты меняет состояние;
+   смена пояса (Владивосток) сдвигает окно суток; нет точки → флаг «нет точки», события
+   null; дата 2101-01-01 → флаг «вне диапазона», без исключений; Мурманск 21.06 —
+   rise/set null сохраняются; Berlin 29.03.2026 — окно суток 23 ч (проверяется через
+   события/интервалы или вспомогательную функцию окна).
+
+### Критерии самопроверки (выполнить ДО отчёта, вывод приложить)
+
+1. `.\gradlew :core:test :app:testDebugUnitTest` — BUILD SUCCESSFUL, 0 failed; число тестов
+   core и app отдельно; эталоны ±2 мин не ослаблять.
+2. `.\gradlew :app:assembleDebug` — BUILD SUCCESSFUL.
+3. `Get-ChildItem core\src\main\kotlin\ru,core\src\test -Recurse -Filter *.kt | Select-String -Pattern 'import android\.|!!'`
+   — пусто.
+4. `git --no-pager diff --stat HEAD~1` — только разрешённые файлы; build-файлы/каталог
+   версий не тронуты (новых зависимостей нет); `.agent/plans/**`, `docs/` не тронуты.
+5. Окно суток — через ZonedDateTime (23–25 ч), не плюс 86400 с; DL-20 без исключений наружу.
+6. Один коммит; отчёт — `.agent/reports/M1-04a.md` + чат, дата фактическая.
+
+Коммит: `feat(now): add now screen state and viewmodel`
 
 Коммит: `feat(now): add now screen state and viewmodel`
 
