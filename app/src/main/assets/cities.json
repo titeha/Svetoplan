@@ -36,14 +36,6 @@
     "zoneId": "Europe/Moscow"
   },
   {
-    "city": "Уфа",
-    "zoneId": "Europe/Moscow"
-  },
-  {
-    "city": "Пермь",
-    "zoneId": "Europe/Moscow"
-  },
-  {
     "city": "Саранск",
     "zoneId": "Europe/Moscow"
   },
@@ -112,10 +104,6 @@
     "zoneId": "Europe/Moscow"
   },
   {
-    "city": "Астрахань",
-    "zoneId": "Europe/Moscow"
-  },
-  {
     "city": "Тула",
     "zoneId": "Europe/Moscow"
   },
@@ -180,6 +168,10 @@
     "zoneId": "Europe/Moscow"
   },
   {
+    "city": "Набережные Челны",
+    "zoneId": "Europe/Moscow"
+  },
+  {
     "city": "Самара",
     "zoneId": "Europe/Samara"
   },
@@ -198,6 +190,10 @@
   {
     "city": "Энгельс",
     "zoneId": "Europe/Saratov"
+  },
+  {
+    "city": "Астрахань",
+    "zoneId": "Europe/Astrakhan"
   },
   {
     "city": "Екатеринбург",
@@ -224,15 +220,19 @@
     "zoneId": "Asia/Yekaterinburg"
   },
   {
-    "city": "Набережные Челны",
+    "city": "Уфа",
+    "zoneId": "Asia/Yekaterinburg"
+  },
+  {
+    "city": "Пермь",
+    "zoneId": "Asia/Yekaterinburg"
+  },
+  {
+    "city": "Тобольск",
     "zoneId": "Asia/Yekaterinburg"
   },
   {
     "city": "Омск",
-    "zoneId": "Asia/Omsk"
-  },
-  {
-    "city": "Тобольск",
     "zoneId": "Asia/Omsk"
   },
   {
@@ -292,15 +292,15 @@
     "zoneId": "Asia/Yakutsk"
   },
   {
+    "city": "Благовещенск",
+    "zoneId": "Asia/Yakutsk"
+  },
+  {
     "city": "Владивосток",
     "zoneId": "Asia/Vladivostok"
   },
   {
     "city": "Хабаровск",
-    "zoneId": "Asia/Vladivostok"
-  },
-  {
-    "city": "Благовещенск",
     "zoneId": "Asia/Vladivostok"
   },
   {
@@ -364,7 +364,7 @@
     "zoneId": "Asia/Dushanbe"
   },
   {
-    "city": "Ашхабат",
+    "city": "Ашхабад",
     "zoneId": "Asia/Ashgabat"
   },
   {

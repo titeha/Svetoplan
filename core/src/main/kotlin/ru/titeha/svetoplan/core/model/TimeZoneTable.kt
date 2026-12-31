@@ -1,7 +1,7 @@
 package ru.titeha.svetoplan.core.model
 
 /**
- * Пара «город → IANA-пос» для офлайн-таблицы.
+ * Пара «город → IANA-пояс» для офлайн-таблицы.
  *
  * @property city название города (как в интерфейсе)
  * @property zoneId IANA-идентификатор часового пояса, например `Europe/Moscow`
@@ -16,7 +16,7 @@ data class CityZone(
  *
  * Источник данных для `app/src/main/assets/cities.json` (загрузка в UI — M1-04a); копия в коде и
  * в JSON должна совпадать — это проверяет тест. Смещения в таблице не хранятся: стандартное
- * смещение и правила переходов на летнее время берутся из [ZoneId] (§4.5), а не из таблицы.
+ * смещение и правила переходов на летное время берутся из [ZoneId] (§4.5), а не из таблицы.
  */
 object TimeZoneTable {
 
@@ -34,8 +34,6 @@ object TimeZoneTable {
     CityZone("Казань", "Europe/Moscow"),
     CityZone("Нижний Новгород", "Europe/Moscow"),
     CityZone("Волгоград", "Europe/Moscow"),
-    CityZone("Уфа", "Europe/Moscow"),
-    CityZone("Пермь", "Europe/Moscow"),
     CityZone("Саранск", "Europe/Moscow"),
     CityZone("Йошкар-Ола", "Europe/Moscow"),
     CityZone("Чебоксары", "Europe/Moscow"),
@@ -53,7 +51,6 @@ object TimeZoneTable {
     CityZone("Ростов-на-Дону", "Europe/Moscow"),
     CityZone("Краснодар", "Europe/Moscow"),
     CityZone("Ставрополь", "Europe/Moscow"),
-    CityZone("Астрахань", "Europe/Moscow"),
     CityZone("Тула", "Europe/Moscow"),
     CityZone("Липецк", "Europe/Moscow"),
     CityZone("Орёл", "Europe/Moscow"),
@@ -70,13 +67,15 @@ object TimeZoneTable {
     CityZone("Элиста", "Europe/Moscow"),
     CityZone("Симферополь", "Europe/Moscow"),
     CityZone("Севастополь", "Europe/Moscow"),
+    CityZone("Набережные Челны", "Europe/Moscow"),
 
-    // UTC+4 (Europe/Samara, Europe/Saratov)
+    // UTC+4 (Europe/Samara, Europe/Saratov, Europe/Astrakhan)
     CityZone("Самара", "Europe/Samara"),
     CityZone("Тольятти", "Europe/Samara"),
     CityZone("Ижевск", "Europe/Samara"),
     CityZone("Саратов", "Europe/Saratov"),
     CityZone("Энгельс", "Europe/Saratov"),
+    CityZone("Астрахань", "Europe/Astrakhan"),
 
     // UTC+5 (Asia/Yekaterinburg)
     CityZone("Екатеринбург", "Asia/Yekaterinburg"),
@@ -85,11 +84,12 @@ object TimeZoneTable {
     CityZone("Оренбург", "Asia/Yekaterinburg"),
     CityZone("Курган", "Asia/Yekaterinburg"),
     CityZone("Магнитогорск", "Asia/Yekaterinburg"),
-    CityZone("Набережные Челны", "Asia/Yekaterinburg"),
+    CityZone("Уфа", "Asia/Yekaterinburg"),
+    CityZone("Пермь", "Asia/Yekaterinburg"),
+    CityZone("Тобольск", "Asia/Yekaterinburg"),
 
     // UTC+6 (Asia/Omsk)
     CityZone("Омск", "Asia/Omsk"),
-    CityZone("Тобольск", "Asia/Omsk"),
 
     // UTC+7 (Asia/Novosibirsk, Asia/Krasnoyarsk)
     CityZone("Новосибирск", "Asia/Novosibirsk"),
@@ -110,11 +110,11 @@ object TimeZoneTable {
     // UTC+9 (Asia/Yakutsk)
     CityZone("Якутск", "Asia/Yakutsk"),
     CityZone("Нерюнгри", "Asia/Yakutsk"),
+    CityZone("Благовещенск", "Asia/Yakutsk"),
 
     // UTC+10 (Asia/Vladivostok)
     CityZone("Владивосток", "Asia/Vladivostok"),
     CityZone("Хабаровск", "Asia/Vladivostok"),
-    CityZone("Благовещенск", "Asia/Vladivostok"),
     CityZone("Уссурийск", "Asia/Vladivostok"),
 
     // UTC+11 (Asia/Sakhalin, Asia/Magadan)
@@ -136,13 +136,13 @@ object TimeZoneTable {
     CityZone("Шымкент", "Asia/Almaty"),
     CityZone("Ташкент", "Asia/Tashkent"),
     CityZone("Душанбе", "Asia/Dushanbe"),
-    CityZone("Ашхабат", "Asia/Ashgabat"),
+    CityZone("Ашхабад", "Asia/Ashgabat"),
     CityZone("Бишкек", "Asia/Bishkek"),
     CityZone("Ереван", "Asia/Yerevan"),
     CityZone("Баку", "Asia/Baku"),
     CityZone("Тбилиси", "Asia/Tbilisi"),
   )
 
-  /** Уникальные IANA-посы из таблицы (для проверки валидности и синхронизации с cities.json). */
+  /** Уникальные IANA-пояса из таблицы (для проверки валидности и синхронизации с cities.json). */
   val zoneIds: Set<String> by lazy { cities.map(CityZone::zoneId).toSet() }
 }
