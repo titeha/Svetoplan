@@ -28,7 +28,7 @@ class BuildNowStateTest {
   private val ephemeris = AlmanacEphemeris
   private val mskZone = ZoneId.of("Europe/Moscow")
   // Europe/Murmansk отсутствует в tz-данных некоторых JDK; Мурманск сейчас UTC+3 (как Москва),
-  // поэтому для местных суток пояс эквалентен — полярные null-события от названия зоны не зависят.
+  // поэтому для местных суток пояс эквивалентен — полярные null-события от зоны не зависят.
   private val murZone = ZoneId.of("Europe/Moscow")
   private val vladZone = ZoneId.of("Asia/Vladivostok")
   private val berlinZone = ZoneId.of("Europe/Berlin")
@@ -57,10 +57,11 @@ class BuildNowStateTest {
     assertFalse(st.noPoint)
     assertFalse(st.outOfRange)
     assertNotNull(st.sunEvents)
+    val se = requireNotNull(st.sunEvents)
     // M1-02b: восход 08:58 / закат 15:59 / полдень 12:29 MSK (±2 мин).
-    assertWithin2min(Instant.parse("2026-12-24T08:58:00+03:00"), st.sunEvents!!.rise)
-    assertWithin2min(Instant.parse("2026-12-24T15:59:00+03:00"), st.sunEvents.set)
-    assertWithin2min(Instant.parse("2026-12-24T12:29:00+03:00"), st.sunEvents.noon)
+    assertWithin2min(Instant.parse("2026-12-24T08:58:00+03:00"), se.rise)
+    assertWithin2min(Instant.parse("2026-12-24T15:59:00+03:00"), se.set)
+    assertWithin2min(Instant.parse("2026-12-24T12:29:00+03:00"), se.noon)
   }
 
   @Test
@@ -75,7 +76,7 @@ class BuildNowStateTest {
     assertEquals("синий час: 2 интервала", 2, st.blueWindows.size)
     // Все интервалы строго возрастающие (инвариант TimeInterval).
     for (w in st.goldenWindows + st.blueWindows) {
-      assertTrue("интервал должен быть[start < end]: $w", w.start < w.end)
+      assertTrue("интервал должен быть [start < end]: $w", w.start < w.end)
     }
     assertNotNull(st.sunPosition)
   }
@@ -95,7 +96,9 @@ class BuildNowStateTest {
     // Разные дни — разное время восхода (состояние действительно пересчитывается).
     assertNotNull("восход дня A", a.sunEvents?.rise)
     assertNotNull("восход дня B", b.sunEvents?.rise)
-    assertFalse("восход должен измениться с датой", a.sunEvents!!.rise == b.sunEvents!!.rise)
+    val ar = requireNotNull(a.sunEvents)
+    val br = requireNotNull(b.sunEvents)
+    assertFalse("восход должен измениться с датой", ar.rise == br.rise)
   }
 
   @Test
@@ -127,7 +130,7 @@ class BuildNowStateTest {
     assertTrue("без точки: золотой час пуст", st.goldenWindows.isEmpty())
     assertTrue("без точки: синий час пуст", st.blueWindows.isEmpty())
     assertNull("без точки: point null", st.point)
-    assertEquals("без точки: дата/пос сохранены", date, st.date)
+    assertEquals("без точки: дата/пояс сохранены", date, st.date)
     assertEquals(mskZone, st.zoneId)
     assertEquals(now, st.nowInstant)
   }
@@ -166,8 +169,9 @@ class BuildNowStateTest {
     assertFalse(st.noPoint)
     assertFalse(st.outOfRange)
     assertNotNull("полярный день: sunEvents не null (объект создан)", st.sunEvents)
-    assertNull("полярный день: восход null", st.sunEvents!!.rise)
-    assertNull("полярный день: закат null", st.sunEvents.set)
+    val se = requireNotNull(st.sunEvents)
+    assertNull("полярный день: восход null", se.rise)
+    assertNull("полярный день: закат null", se.set)
   }
 
   // ---------------------------------------------------------------------------
@@ -191,5 +195,45 @@ class BuildNowStateTest {
       "окно охватывает UTC-полночь 29.03",
       midnightUtc >= window.first && midnightUtc < window.second,
     )
+  }
+
+  // ---------------------------------------------------------------------------
+  // DL-20: границы диапазона дат включительно (2000–2100).
+  // ---------------------------------------------------------------------------
+
+  @Test
+  fun boundaryStartYear2000InRange() {
+    val date = LocalDate.parse("2000-01-01")
+    val now = Instant.parse("2000-01-01T12:00:00Z")
+
+    val st = buildNowState(ephemeris, date, mskZone, moscow, 1.7, now)
+
+    // START_YEAR включительно: 2000 не < START_YEAR и sunPosition в диапазоне almanac.
+    assertFalse("2000-01-01 входит в диапазон: outOfRange должен быть false", st.outOfRange)
+    assertFalse(st.noPoint)
+  }
+
+  @Test
+  fun boundaryYearBeforeStartOutOfRange() {
+    val date = LocalDate.parse("1999-12-31")
+    val now = Instant.parse("1999-12-31T12:00:00Z")
+
+    val st = buildNowState(ephemeris, date, mskZone, moscow, 1.7, now)
+
+    assertTrue("1999-12-31 вне диапазона: outOfRange должен быть true", st.outOfRange)
+    assertFalse(st.noPoint)
+  }
+
+  @Test
+  fun boundaryEndYear2100InRangeAndRiseNotNull() {
+    val date = LocalDate.parse("2100-12-31")
+    val now = Instant.parse("2100-12-31T12:00:00Z")
+
+    val st = buildNowState(ephemeris, date, mskZone, moscow, 1.7, now)
+
+    // END_YEAR включительно: 2100 не > END_YEAR; sunPosition в диапазоне almanac (Success).
+    assertFalse("2100-12-31 входит в диапазон: outOfRange должен быть false", st.outOfRange)
+    assertFalse(st.noPoint)
+    assertNotNull("2100-12-31: восход посчитан (не null)", st.sunEvents?.rise)
   }
 }

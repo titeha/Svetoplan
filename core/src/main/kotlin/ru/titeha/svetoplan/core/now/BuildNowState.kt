@@ -35,7 +35,7 @@ object BuildNowState {
   /** Нижняя граница поддерживаемого диапазона дат приложения (включительно, DL-20). */
   const val START_YEAR = 2000
 
-  /** Верхняя граница поддерживаемого диапазона дат приложения (исключительно, DL-20). */
+  /** Верхняя граница поддерживаемого диапазона дат приложения (включительно, DL-20). */
   const val END_YEAR = 2100
 
   /**
@@ -49,7 +49,7 @@ object BuildNowState {
     return start to end
   }
 
-  /** Length of local day in hours for [date] in [zoneId]. */
+  /** Длина местных суток в часах для [date] в [zoneId]. */
   internal fun dayLengthHours(date: LocalDate, zoneId: ZoneId): Double =
     Duration.between(
       localDayWindow(date, zoneId).first,
@@ -100,7 +100,7 @@ object BuildNowState {
     val positionResult = ephemeris.sunPosition(nowInstant, observer)
     val sunPosition = (positionResult as? SkyResult.Success)?.position
     val outOfRange =
-      date.year < START_YEAR || date.year >= END_YEAR || positionResult is SkyResult.OutOfRange
+      date.year < START_YEAR || date.year > END_YEAR || positionResult is SkyResult.OutOfRange
 
     // События Солнца и положение Луны за сутки/момент.
     val sunEvents = ephemeris.sunEvents(dayStart, dayEnd, observer, eyeHeightM)

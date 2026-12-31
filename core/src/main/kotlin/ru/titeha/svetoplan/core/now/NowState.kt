@@ -57,8 +57,11 @@ data class NowState(
     /** Высота глаз над горизонтом по умолчанию при расчёте для человека стоя (метры). */
     const val DEFAULT_EYE_HEIGHT_M = 1.7
 
-    /** Начальное состояние: точка не выбрана, текущая дата в [defaultZoneId]. */
-    fun initial(defaultZoneId: String = "Europe/Moscow"): NowState =
+    /**
+     * Начальное состояние: точка не выбрана, текущая дата в [defaultZoneId]. По умолчанию пояс
+     * устройства — [ZoneId.systemDefault]; передаётся IANA-ID строкой (см. [TimeZoneResolver]).
+     */
+    fun initial(defaultZoneId: String = ZoneId.systemDefault().id): NowState =
       buildNowState(
         ephemeris = AlmanacEphemeris,
         date = LocalDate.now(ZoneId.of(defaultZoneId)),

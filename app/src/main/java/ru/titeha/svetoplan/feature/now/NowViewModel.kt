@@ -12,6 +12,7 @@ import ru.titeha.svetoplan.core.astro.AlmanacEphemeris
 import ru.titeha.svetoplan.core.astro.Ephemeris
 import ru.titeha.svetoplan.core.astro.Observer
 import ru.titeha.svetoplan.core.model.GeoPoint
+import ru.titeha.svetoplan.core.model.TimeZoneResolver
 import ru.titeha.svetoplan.core.now.BuildNowState
 import ru.titeha.svetoplan.core.now.NowState
 import java.time.Instant
@@ -33,15 +34,17 @@ import java.time.ZoneId
  */
 class NowViewModel(
   private val ephemeris: Ephemeris = AlmanacEphemeris,
-  initialZoneId: String = "Europe/Moscow",
+  initialZoneId: String = ZoneId.systemDefault().id,
 ) : ViewModel() {
 
-  private val _state = MutableStateFlow(initialState(initialZoneId))
+  private var currentZoneId: ZoneId = ZoneId.of(initialZoneId)
+
+  private val _state = MutableStateFlow(initialState(currentZoneId.id))
   val state: StateFlow<NowState> = _state.asStateFlow()
 
   // Входные данные для пересчёта.
-  private var date: LocalDate = LocalDate.now(ZoneId.of(initialZoneId))
-  private var zoneId: ZoneId = ZoneId.of(initialZoneId)
+  private var date: LocalDate = LocalDate.now(currentZoneId)
+  private var zoneId: ZoneId = currentZoneId
   private var point: GeoPoint? = null
   private var eyeHeightM: Double = NowState.DEFAULT_EYE_HEIGHT_M
 
@@ -75,9 +78,16 @@ class NowViewModel(
     recalculate()
   }
 
-  /** Выбор часового пояса по IANA-ID (валидация — внутри [ZoneId.of]); пересчитывает окно суток. */
+  /**
+   * Выбор часового пояса по IANA-ID. Идентификатор валидируется через [TimeZoneResolver]: если
+   * пояс невалиден, текущий пояс не меняется и исключение не бросается — состояние остаётся
+   * прежним (краш невозможен). Валидный пояс применяется, дата сохраняется, окно суток пересчитывается.
+   */
   fun setZoneId(newZoneId: String) {
-    zoneId = ZoneId.of(newZoneId)
+    if (TimeZoneResolver.isValidZoneId(newZoneId)) {
+      currentZoneId = ZoneId.of(newZoneId)
+      zoneId = currentZoneId
+    }
     date = _state.value.date // сохраняем выбранную дату при смене пояса
     recalculate()
   }
