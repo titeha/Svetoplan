@@ -1,0 +1,93 @@
+package ru.titeha.svetoplan.feature.now
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import ru.titeha.svetoplan.core.astro.AlmanacEphemeris
+import ru.titeha.svetoplan.core.astro.Ephemeris
+import ru.titeha.svetoplan.core.astro.Observer
+import ru.titeha.svetoplan.core.model.GeoPoint
+import ru.titeha.svetoplan.core.now.BuildNowState
+import ru.titeha.svetoplan.core.now.NowState
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/**
+ * Тонкий ViewModel экрана «Сейчас».
+ *
+ * Держит только состояние [NowState] и пересчитывает его через чистую функцию
+ * [BuildNowState.buildNowState] — вся астрономическая логика живёт в `:core`. Состояние —
+ * immutable `StateFlow`; сеттеры даты/точки/пояса/высоты глаз меняют входные данные и запускают
+ * пересчёт. Пересчёт выполняется в `viewModelScope` на `Dispatchers.Default`, без блокировки main
+ * thread. Ошибки не падают — [BuildNowState.buildNowState] возвращает состояние (в т. ч. DL-20),
+ * а не исключение, поэтому краш невозможен.
+ *
+ * Ручной DI: [`Ephemeris`] передаётся параметром конструктора; по умолчанию —
+ * [AlmanacEphemeris].
+ */
+class NowViewModel(
+  private val ephemeris: Ephemeris = AlmanacEphemeris,
+  initialZoneId: String = "Europe/Moscow",
+) : ViewModel() {
+
+  private val _state = MutableStateFlow(initialState(initialZoneId))
+  val state: StateFlow<NowState> = _state.asStateFlow()
+
+  // Входные данные для пересчёта.
+  private var date: LocalDate = LocalDate.now(ZoneId.of(initialZoneId))
+  private var zoneId: ZoneId = ZoneId.of(initialZoneId)
+  private var point: GeoPoint? = null
+  private var eyeHeightM: Double = NowState.DEFAULT_EYE_HEIGHT_M
+
+  /** Пересчёт состояния в фоновом диспетчере; результат — новое значение потока. */
+  private fun recalculate() {
+    viewModelScope.launch {
+      val observer = point?.let { Observer(it.latDeg, it.lonDeg) }
+      val newState = withContext(Dispatchers.Default) {
+        BuildNowState.buildNowState(
+          ephemeris = ephemeris,
+          date = date,
+          zoneId = zoneId,
+          observer = observer,
+          eyeHeightM = eyeHeightM,
+          nowInstant = Instant.now(),
+        )
+      }
+      _state.value = newState
+    }
+  }
+
+  /** Выбрать календарную дату местных суток. */
+  fun setDate(newDate: LocalDate) {
+    date = newDate
+    recalculate()
+  }
+
+  /** Выбор точки на карте; `null` — точка снята (состояние «нет точки»). */
+  fun setPoint(newPoint: GeoPoint?) {
+    point = newPoint
+    recalculate()
+  }
+
+  /** Выбор часового пояса по IANA-ID (валидация — внутри [ZoneId.of]); пересчитывает окно суток. */
+  fun setZoneId(newZoneId: String) {
+    zoneId = ZoneId.of(newZoneId)
+    date = _state.value.date // сохраняем выбранную дату при смене пояса
+    recalculate()
+  }
+
+  /** Выбор высоты глаз над горизонтом, метры. */
+  fun setEyeHeightM(meters: Double) {
+    eyeHeightM = meters
+    recalculate()
+  }
+
+  private fun initialState(zoneId: String): NowState =
+    NowState.initial(defaultZoneId = zoneId)
+}
