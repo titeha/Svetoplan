@@ -96,6 +96,11 @@ description: Подключение к телефону владельца по 
   коммитить.
 - В отчётах задач фиксировать, кто проверял: агент через adb или владелец; если владелец —
   отдельно отметить.
+- **Факты о среде — из команд, не из памяти:** дату брать из `date +%F`, серийник/модель
+  телефона — из `bash scripts/phone.sh devices` (или `adb devices -l`), версию приложения — из
+  `adb shell dumpsys package ru.titeha.svetoplan | grep versionName`. В отчёте не писать
+  «примерную» дату/модель (были случаи: отчёт от 2026-08-09 на Redmi Note 13 Pro, а фактически
+  2027-01-01 и M2101K6G/Redmi Note 10 Pro).
 - Инструментальные тесты: `:app:connectedDebugAndroidTest` (нужен подключённый телефон);
   конкретный класс — `-Pandroid.testInstrumentationRunnerArguments.class=...`.
 - Не делать `adb kill-server`/`start-server` и не перебирать порты без явной необходимости.
