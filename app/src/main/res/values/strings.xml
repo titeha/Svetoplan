@@ -63,7 +63,13 @@
   <string name="now_event_blue_hour">Синий час</string>
   <string name="now_countdown_before">до начала %1$s</string>
   <string name="now_countdown_in_progress">Идёт %1$s, до конца %2$s</string>
-  <string name="now_countdown_ongoing">уже идёт</string>
+  <string name="now_countdown_days">%1%d %2s:%3s</string>
+  <string name="now_timeline_title">Полоса дня</string>
+  <string name="now_summary_title">Сводка на 3 дня</string>
+  <string name="now_summary_date">%1$s</string>
+  <string name="now_event_none">—</string>
+  <string name="now_sunrise_absent">не восходит</string>
+  <string name="now_sunset_absent">не заходит</string>
 
   <!-- Строка «Восход / Закат» и «Синий час» -->
   <string name="now_rise">Восход</string>

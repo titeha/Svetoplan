@@ -43,6 +43,10 @@ class NowViewModel(
   private val _state = MutableStateFlow(initialState(currentZoneId.id))
   val state: StateFlow<NowState> = _state.asStateFlow()
 
+  /** Сводка на 3 дня (M1-04c): выбрания дата + 2 следующие; пересчитывается вместе с [state]. */
+  private val _summary3Days = MutableStateFlow<List<NowState>>(emptyList())
+  val summary3Days: StateFlow<List<NowState>> = _summary3Days.asStateFlow()
+
   // Отменяет предыдущий пересчёт перед запуском нового (M1-04b: борьба с гонкой пересчётов).
   // По подряд вызванным сеттерам стартуют параллельные корутины; старый результат не должен
   // перезаписать новый, поэтому перед новым launch предыдущий Job отменяется.
@@ -59,8 +63,8 @@ class NowViewModel(
     recalcJob?.cancel()
     recalcJob = viewModelScope.launch {
       val observer = point?.let { Observer(it.latDeg, it.lonDeg) }
-      val newState = withContext(Dispatchers.Default) {
-        BuildNowState.buildNowState(
+      withContext(Dispatchers.Default) {
+        _state.value = BuildNowState.buildNowState(
           ephemeris = ephemeris,
           date = date,
           zoneId = zoneId,
@@ -68,8 +72,19 @@ class NowViewModel(
           eyeHeightM = eyeHeightM,
           nowInstant = Instant.now(),
         )
+        // Сводка на 3 дня — те же входные данные, только разные даты (M1-04c).
+        _summary3Days.value = listOf(date, date.plusDays(1), date.plusDays(2))
+          .map { d ->
+            BuildNowState.buildNowState(
+              ephemeris = ephemeris,
+              date = d,
+              zoneId = zoneId,
+              observer = observer,
+              eyeHeightM = eyeHeightM,
+              nowInstant = Instant.now(),
+            )
+          }
       }
-      _state.value = newState
     }
   }
 

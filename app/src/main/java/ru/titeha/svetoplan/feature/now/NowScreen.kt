@@ -1,7 +1,11 @@
 package ru.titeha.svetoplan.feature.now
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,6 +29,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -32,6 +41,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.titeha.svetoplan.R
 import ru.titeha.svetoplan.core.model.TimeInterval
 import ru.titeha.svetoplan.core.now.NowState
+import ru.titeha.svetoplan.ui.theme.LocalTimelinePalette
 import ru.titeha.svetoplan.ui.theme.LargeNumberTextStyle
 import java.time.Duration
 import java.time.Instant
@@ -52,6 +62,7 @@ import java.util.Locale
 fun NowScreen() {
   val nowVm: NowViewModel = viewModel()
   val state: NowState by nowVm.state.collectAsStateWithLifecycle()
+  val summary3 = nowVm.summary3Days.collectAsStateWithLifecycle().value
 
   // Живые «сейчас» для обратного отсчёта: раз в секунду. Позиция Солнца/Луна берутся из
   // состояния (снимок на момент пересчёта), обновляется только таймер отсчёта.
@@ -79,7 +90,7 @@ fun NowScreen() {
           nowVm.setPoint(DemoPoint.moscow)
         },
       )
-      else -> NowContent(state, now, nowVm::setDate)
+      else -> NowContent(state, now, nowVm::setDate, summary3)
     }
   }
 }
@@ -93,6 +104,7 @@ private fun NowContent(
   state: NowState,
   now: Instant,
   onDateChange: (java.time.LocalDate) -> Unit,
+  summary: List<NowState>,
 ) {
   Column(Modifier.fillMaxSize()) {
     PlaceHeader(state = state, now = now)
@@ -103,7 +115,11 @@ private fun NowContent(
     Spacer(modifier = Modifier.heightIn(min = 4.dp))
     BlueHourRow(state = state)
     Spacer(modifier = Modifier.heightIn(min = 12.dp))
+    DayTimeline(state = state, now = now)
+    Spacer(modifier = Modifier.heightIn(min = 16.dp))
     SunMoonRow(state = state)
+    Spacer(modifier = Modifier.heightIn(min = 12.dp))
+    DaySummary3Days(summary = summary)
     Spacer(modifier = Modifier.heightIn(min = 12.dp))
     DaySwitcher(current = state.date, onChange = onDateChange)
   }
@@ -209,6 +225,171 @@ private fun BlueHourRow(state: NowState) {
     val text = state.blueWindows.joinToString(" · ") { formatWindow(it, state.zoneId) }
     MiniStat(label = stringResource(R.string.now_blue_hour), value = text, center = false)
     Spacer(modifier = Modifier.heightIn(min = 4.dp))
+  }
+}
+
+// ---------------------------------------------------------------------------
+// «Полоса дня» (M1-04c) и сводка на 3 дня.
+// ---------------------------------------------------------------------------
+
+/** Часы подписи полосы: 0/6/12/18/24. */
+private val nowHourTicks = listOf(0, 6, 12, 18, 24)
+
+/** Местный «момент» часового маркера [hour] на [date] в [zoneId] (24 → следующие 00:00). */
+private fun hourInstant(hour: Int, date: java.time.LocalDate, zoneId: ZoneId): Instant {
+  val h = if (hour == 24) 0 else hour
+  val d = if (hour == 24) date.plusDays(1) else date
+  return d.atTime(h, 0).atZone(zoneId).toInstant()
+}
+
+@Composable
+private fun DayTimeline(state: NowState, now: Instant) {
+  val palette = LocalTimelinePalette.current
+  val (dayStart, dayEnd) = remember(state.date, state.zoneId) {
+    DayTimeline.localDayWindow(state.date, state.zoneId)
+  }
+  val segments = remember(
+    state.date, state.zoneId,
+    state.sunEvents, state.goldenWindows, state.blueWindows,
+  ) {
+    DayTimeline.segments(state.date, state.zoneId, state.sunEvents, state.goldenWindows, state.blueWindows)
+  }
+  val today = remember(state.zoneId) { java.time.LocalDate.now(state.zoneId) }
+  val showNowMarker = state.date == today
+  val nowColor = MaterialTheme.colorScheme.primary
+
+  Column(Modifier.fillMaxWidth()) {
+    Text(
+      text = stringResource(R.string.now_timeline_title),
+      style = MaterialTheme.typography.labelMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.padding(bottom = 8.dp),
+    )
+    var canvasWidth by remember { mutableStateOf(0f) }
+    Box(Modifier.fillMaxWidth().onSizeChanged { canvasWidth = it.width.toFloat() }) {
+      Canvas(
+        modifier = Modifier
+          .fillMaxWidth()
+          .heightIn(min = 56.dp)
+          .padding(top = 2.dp, bottom = 2.dp),
+      ) {
+        val h = size.height
+        for (seg in segments) {
+          val x1 = DayTimeline.fractionOfBar(seg.start, dayStart, dayEnd) * canvasWidth
+          val x2 = DayTimeline.fractionOfBar(seg.end, dayStart, dayEnd) * canvasWidth
+          drawRect(
+            color = palette.colorFor(seg.type),
+            topLeft = Offset(x1, 0f),
+            size = Size(x2 - x1, h),
+          )
+        }
+        if (showNowMarker) {
+          val x = DayTimeline.fractionOfBar(now, dayStart, dayEnd) * canvasWidth
+          drawLine(
+            color = nowColor,
+            start = Offset(x, 0f),
+            end = Offset(x, h),
+            strokeWidth = 2.dp.toPx(),
+          )
+        }
+      }
+      // Подписи часов 0/6/12/18/24 — по ширине полосы (px → dp через локальную плотность).
+      val density = LocalDensity.current.density
+      for (hour in nowHourTicks) {
+        val frac = DayTimeline.fractionOfBar(hourInstant(hour, state.date, state.zoneId), dayStart, dayEnd)
+        val xpx = (frac * canvasWidth).coerceIn(16f, maxOf(16f, canvasWidth - 16f))
+        Text(
+          text = hour.toString(),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier
+            .offset(x = androidx.compose.ui.unit.Dp(xpx / density))
+            .width(32.dp)
+            .wrapContentSize(Alignment.Center),
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun DaySummary3Days(summary: List<NowState>) {
+  Column(
+    Modifier.fillMaxWidth(),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    Text(
+      text = stringResource(R.string.now_summary_title),
+      style = MaterialTheme.typography.labelMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.padding(bottom = 4.dp),
+    )
+    if (summary.isEmpty()) {
+      Text(
+        text = stringResource(R.string.now_point_hint),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    } else {
+      summary.forEach { DaySummaryCard(state = it) }
+    }
+  }
+}
+
+@Composable
+private fun DaySummaryCard(state: NowState) {
+  val phaseText = state.moonInfo?.let { stringResource(phaseRes(it.phase)) }
+    ?: stringResource(R.string.now_event_none)
+  Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(
+          text = stringResource(R.string.now_summary_date, formatDate(state.date)),
+          style = MaterialTheme.typography.titleMedium,
+          color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+          text = phaseText,
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      SummaryField(labelRes = R.string.now_event_sunrise, value = sunriseValue(state))
+      SummaryField(labelRes = R.string.now_event_sunset, value = sunsetValue(state))
+      SummaryField(labelRes = R.string.now_event_golden_hour, value = goldenValue(state))
+    }
+  }
+}
+
+@Composable
+private fun sunriseValue(state: NowState): String =
+  state.sunEvents?.rise?.let { formatClock(it, state.zoneId) }
+    ?: stringResource(R.string.now_sunrise_absent)
+
+@Composable
+private fun sunsetValue(state: NowState): String =
+  state.sunEvents?.set?.let { formatClock(it, state.zoneId) }
+    ?: stringResource(R.string.now_sunset_absent)
+
+@Composable
+private fun goldenValue(state: NowState): String =
+  if (state.goldenWindows.isEmpty()) stringResource(R.string.now_event_none)
+  else state.goldenWindows.joinToString(" · ") { formatWindow(it, state.zoneId) }
+
+@Composable
+private fun SummaryField(labelRes: Int, value: String) {
+  Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    Text(
+      text = stringResource(labelRes),
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(modifier = Modifier.heightIn(min = 4.dp))
+    Text(
+      text = value,
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurface,
+    )
   }
 }
 
@@ -469,14 +650,16 @@ private fun buildAnchors(state: NowState): List<EventAnchor> {
 @Composable
 private fun countdownText(anchor: EventAnchor, now: Instant): String {
   val name = stringResource(anchor.nameRes)
-  val remMs = Duration.between(now, anchor.start).toMillis()
   return when {
     anchor.end != null && now >= anchor.start && now < anchor.end -> {
-      val endRem = Duration.between(now, anchor.end).toMillis().abs()
+      val endRem = kotlin.math.abs(Duration.between(now, anchor.end).toMillis())
       stringResource(R.string.now_countdown_in_progress, name, formatCountdown(endRem))
     }
-    remMs >= 0L -> stringResource(R.string.now_countdown_before, formatCountdown(remMs))
-    else -> stringResource(R.string.now_countdown_ongoing)
+    else -> {
+      // Якорь — только будущее или идущий объект; прошедшие не выбираются (nearestEventAnchor).
+      val remMs = Duration.between(now, anchor.start).toMillis()
+      stringResource(R.string.now_countdown_before, formatCountdown(remMs))
+    }
   }
 }
 
@@ -492,12 +675,18 @@ private fun formatClock(instant: Instant, zoneId: ZoneId): String =
 private fun formatWindow(window: TimeInterval, zoneId: ZoneId): String =
   "${formatClock(window.start, zoneId)}–${formatClock(window.end, zoneId)}"
 
+@Composable
 private fun formatCountdown(ms: Long): String {
-  val total = ms / 1000
-  val h = total / 3600
-  val m = (total % 3600) / 60
-  val s = total % 60
-  return if (h > 0) "${h}:${pad(m)}:${pad(s)}" else "${m}:${pad(s)}"
+  // Компактный отсчёт: при >24 ч — «N д ЧЧ:ММ», иначе «ЧЧ:ММ» (без секунд).
+  val totalMinutes = ms / 60_000
+  val days = totalMinutes / (60 * 24)
+  val hours = (totalMinutes % (60 * 24)) / 60
+  val minutes = totalMinutes % 60
+  return if (days > 0) {
+    stringResource(R.string.now_countdown_days, days, pad(hours), pad(minutes))
+  } else {
+    "${pad(hours)}:${pad(minutes)}"
+  }
 }
 
 private fun pad(n: Long): String = if (n < 10) "0$n" else n.toString()
@@ -534,6 +723,3 @@ private fun java.time.LocalDate.isTomorrow(): Boolean =
 
 private fun java.time.LocalDate.isPlusThree(): Boolean =
   this.equals(java.time.LocalDate.now().plusDays(3))
-
-/** Абсолютное значение Long (без импортов kotlin.math в каждом месте). */
-private fun Long.abs(): Long = if (this < 0) -this else this

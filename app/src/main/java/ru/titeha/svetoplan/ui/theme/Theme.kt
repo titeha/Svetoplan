@@ -6,6 +6,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 
 /**
@@ -31,6 +32,12 @@ fun SvetoplanTheme(
     AppTheme.RED_NIGHT -> AppPalettes.RedNight
   }
   val isDark = theme != AppTheme.LIGHT
+
+  val timelinePalette = when (theme) {
+    AppTheme.DARK -> TimelinePalettes.Dark
+    AppTheme.LIGHT -> TimelinePalettes.Light
+    AppTheme.RED_NIGHT -> TimelinePalettes.RedNight
+  }
   val colorScheme = if (isDark) {
     darkColorScheme(
       primary = colors.primary,
@@ -73,7 +80,9 @@ fun SvetoplanTheme(
       color = colorScheme.background,
       contentColor = colorScheme.onBackground,
     ) {
-      content()
+      CompositionLocalProvider(LocalTimelinePalette provides timelinePalette) {
+        content()
+      }
     }
   }
 }
