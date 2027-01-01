@@ -125,6 +125,10 @@ Python/батники. Не добавлять `local.properties`/`keystore.prop
 
 ## 11. Скриншоты с устройства
 
+Проверка на телефоне: сначала прочитать навык `.pi/skills/svetoplan-phone/SKILL.md` и использовать
+враппер `bash .pi/skills/svetoplan-phone/scripts/phone.sh ...` — adb, серийник, пакет,
+установка/дамп/скриншоты уже настроены. Не искать adb и не перебирать порты заново.
+
 `run_commands` в Cline на Windows исполняет команды в Windows PowerShell 5.1: `>` перекодирует
 двоичный вывод в UTF-16 и портит файл. Скриншот с Android снимать только так:
 
