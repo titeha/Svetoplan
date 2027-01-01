@@ -688,6 +688,11 @@ Compose BOM 2026.12.00. При «синтаксической ошибке в в
 
 ## M1-04c — Полоса дня и сводка на 3 дня
 
+Статус: **REQUEST CHANGES** (аудит `.agent/plans/audit/M1-04c-review.md`, коммит `8da31e5`):
+сводка/тесты/красная тема приняты, но полоса не рендерится на устройстве, полярный день →
+NIGHT, GOLDEN-сегмент ≠ определению золотого часа, убраны секунды отсчёта, слипшиеся подписи
+сводки. Остаток — карточка **M1-04c-fix** (ниже), исполнитель тот же.
+
 Исполнитель: `G:\Models\bartowski\Ornith-1.5-35B-A3B-GGUF\Ornith-1.5-35B-A3B-Q6_K_L.gguf`,
 контекст 128k. Ревью: GLM-4.7-Flash + визуал + аудит планировщика (скриншоты).
 
@@ -750,6 +755,71 @@ Compose BOM 2026.12.00. При «синтаксической ошибке в в
 Коммит: `feat(now): add day timeline and 3-day summary`
 
 Коммит: `feat(now): add day timeline and 3-day summary`
+
+---
+
+## M1-04c-fix — Полоса не рендерится + семантика «Сейчас» (аудит M1-04c + внешний A-01/02/04/05)
+
+Подробно: `.agent/plans/audit/M1-04c-review.md` (REQUEST CHANGES; скриншоты
+`.agent/reports/M1-04c/audit-strip-missing.png`, `audit-summary.png`) и
+`.agent/plans/audit/EXTERNAL-AUDIT-2027-01-01.md` (A-01, A-02, A-04, A-05).
+Исполнитель тот же: Ornith-1.5-35B-A3B Q6_K_L, 128k.
+
+### Окружение
+
+То же, что в M1-04c: Windows 11 / PowerShell 5.1 (`.\gradlew`), репозиторий
+`W:\Projects\Android\Svetoplan` ветка `master`, JDK — JBR (toolchain 21 сам), Kotlin 2.5.0,
+Compose BOM 2026.12.00, JUnit 4. При «синтаксической ошибке в валидном коде» —
+`.\gradlew --stop`. Устройство `316c01b4` (M2101K6G, Redmi Note 10 Pro, Android 13);
+скриншоты — по AGENTS §11 (враппер phone.sh сейчас не работает: путь adb в скилле неверный;
+использовать прямой adb из PATH). **`.agent/plans/**` и `docs/` не трогать**; отчёт —
+`.agent/reports/M1-04c-fix.md` + чат (дата/модель — из команд, не из памяти). Один коммит,
+автор по умолчанию, сообщение из карточки. Зависимостей не добавлять.
+
+### Разрешённые файлы
+
+- `app/src/main/java/ru/titeha/svetoplan/feature/now/**`
+- `app/src/main/res/values/strings.xml`
+- `app/src/test/java/ru/titeha/svetoplan/feature/now/**`
+- `core/src/main/kotlin/ru/titeha/svetoplan/core/now/BuildNowState.kt` (A-01)
+- `core/src/test/kotlin/ru/titeha/svetoplan/core/now/BuildNowStateTest.kt` (A-01 тест)
+
+### Сделать
+
+1. **Полоса рендерится:** рисовать сегменты по `DrawScope.size.width` внутри Canvas
+   (убрать зависимость от внешнего `canvasWidth`/onSizeChanged для рисования); деления —
+   через BoxWithConstraints. Скриншот с цветными сегментами и маркером «сейчас» — обязателен.
+2. **Полярные случаи полосы:** полярный день → DAY-сегмент (признак по знаку высоты Солнца
+   из состояния или полуденной высоты); полярная ночь — сумеречные границы, остальное NIGHT.
+   Тест в DayTimelineTest на оба случая.
+3. **GOLDEN-сегмент = интервалы goldenWindows целиком** (−4…+6 по умолчанию), без противоречия
+   с временами в сводке; сумеречные сегменты вокруг. Тест на соответствие границ.
+4. **Секунды в отсчёте** для <24 ч («ЧЧ:ММ:СС»), >24 ч — «N д ЧЧ:ММ» (как сейчас).
+5. **SummaryField:** зазор между подписью и значением (spacedBy/weight), длинное значение
+   переносится, не слипается.
+6. **A-01:** положение Солнца/Луны — на момент выбранной даты: для «сегодня» `Instant.now()`,
+   для другой даты — `date.atTime(LocalTime.now(zoneId)).atZone(zoneId).toInstant()`
+   (в BuildNowState или ViewModel — выбрать, зафиксировать в KDoc); тест: date=25.12,
+   nowInstant=24.12 → sunPosition соответствует 25.12.
+7. **A-02:** пересчёт состояния раз в минуту пока экран открыт (LaunchedEffect с delay(60_000)
+   → сеттер/refresh ViewModel), либо явная подпись «на HH:mm» — выбрать первое.
+8. **A-04:** «Сегодня/Завтра/+3» и isToday/isTomorrow/isPlusThree — от `LocalDate.now(state.zoneId)`.
+9. **A-05:** offsetLabel — смещение на выбранную дату (`state.nowInstant`/полдень даты), не на сейчас.
+10. Косметика: «появляется» → «появится».
+
+### Критерии самопроверки (выполнить ДО отчёта, вывод приложить)
+
+1. `.\gradlew :core:test :app:testDebugUnitTest :app:assembleDebug` — BUILD SUCCESSFUL,
+   0 failed; число тестов core и app отдельно; новые тесты (полярная полоса, GOLDEN-границы,
+   A-01) проходят.
+2. На устройстве: демо → скриншот полосы с ЦВЕТНЫМИ сегментами и маркером «сейчас» (§11,
+   путь + PNG-сигнатура); красная тема → скриншот полосы; сводка без слипшихся подписей.
+3. «Завтра» показывает положение Солнца на завтрашний момент (A-01) — скриншот или
+   описание проверки; отсчёт с секундами.
+4. `git --no-pager diff --stat HEAD~1` — только разрешённые файлы.
+5. Один коммит; отчёт — `.agent/reports/M1-04c-fix.md` + чат, факты из команд.
+
+Коммит: `fix(now): render day timeline, polar/golden segments, countdown seconds, date semantics`
 
 ---
 
