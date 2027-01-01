@@ -20,7 +20,10 @@ keystore.properties
 /.serena/
 /.claude/
 /.gigacode/
-/.pi/
+# .pi: проектные скиллы коммитим, остальное локально
+/.pi/*
+!/.pi/skills/
+!/.pi/skills/**
 /.kotlin/
 
 # .agent: в git идут только планы и рабочие материалы
