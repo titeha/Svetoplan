@@ -72,7 +72,13 @@ fun NowScreen() {
   ) {
     when {
       state.outOfRange -> OutOfRangeCard()
-      state.noPoint -> NoPointCard(onDemoClick = { nowVm.setPoint(DemoPoint.moscow) })
+      state.noPoint -> NoPointCard(
+        onDemoClick = {
+          // Пояс задаём до точки, чтобы пересчёт применил и координаты, и часовой пояс места.
+          nowVm.setZoneId("Europe/Moscow")
+          nowVm.setPoint(DemoPoint.moscow)
+        },
+      )
       else -> NowContent(state, now, nowVm::setDate)
     }
   }
@@ -165,7 +171,7 @@ private fun HeroCard(state: NowState, now: Instant) {
     ) {
       Box(Modifier.padding(16.dp).fillMaxSize()) {
         Text(
-          text = stringResource(R.string.now_countdown_ongoing),
+          text = stringResource(nullEventRes(state)),
           style = LargeNumberTextStyle,
           textAlign = TextAlign.Center,
         )
@@ -183,11 +189,13 @@ private fun RiseSetRow(state: NowState) {
     verticalAlignment = Alignment.CenterVertically,
   ) {
     MiniStat(
+      modifier = Modifier.weight(1f),
       label = stringResource(R.string.now_rise),
       value = se?.rise?.let { formatClock(it, state.zoneId) }
         ?: stringResource(R.string.now_not_rise),
     )
     MiniStat(
+      modifier = Modifier.weight(1f),
       label = stringResource(R.string.now_set),
       value = se?.set?.let { formatClock(it, state.zoneId) }
         ?: stringResource(R.string.now_not_set),
@@ -307,16 +315,21 @@ private fun DaySwitcher(current: java.time.LocalDate, onChange: (java.time.Local
   ) {
     SwitchButton(stringResource(R.string.now_day_today), selected = current.isToday(), onClick = { onChange(java.time.LocalDate.now()) })
     Spacer(modifier = Modifier.heightIn(min = 8.dp))
-    SwitchButton(stringResource(R.string.now_day_tomorrow), selected = current.isTomorrow(), onClick = { onChange(current.plusDays(1)) })
+    SwitchButton(stringResource(R.string.now_day_tomorrow), selected = current.isTomorrow(), onClick = { onChange(java.time.LocalDate.now().plusDays(1)) })
     Spacer(modifier = Modifier.heightIn(min = 8.dp))
-    SwitchButton(stringResource(R.string.now_day_plus_three), selected = false, onClick = { onChange(current.plusDays(3)) })
+    SwitchButton(stringResource(R.string.now_day_plus_three), selected = current.isPlusThree(), onClick = { onChange(java.time.LocalDate.now().plusDays(3)) })
   }
 }
 
 @Composable
-private fun MiniStat(label: String, value: String, center: Boolean = true) {
+private fun MiniStat(
+  label: String,
+  value: String,
+  center: Boolean = true,
+  modifier: Modifier = Modifier.fillMaxWidth(),
+) {
   Column(
-    modifier = Modifier.fillMaxWidth(),
+    modifier = modifier,
     horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start,
   ) {
     Text(
@@ -416,11 +429,29 @@ private data class EventAnchor(
   val end: Instant?,
 )
 
-/** Ближайшее событие по абсолютной разнице до [now] (восход/закат или начало интервала). */
+/**
+ * Якорь события: сначала идущий интервал ([now] в [start, end)); ближайшее будущее событие
+ * (start > now); если на сегодня событий нет — `null` (HeroCard показывает полярные подписи или
+ * «События на сегодня закончились»). Прошедшие события не выбираются.
+ */
 private fun nearestEventAnchor(state: NowState, now: Instant): EventAnchor? {
   val anchors = buildAnchors(state)
   if (anchors.isEmpty()) return null
-  return anchors.minByOrNull { Duration.between(it.start, now).toMillis().abs() }
+  val running = anchors.firstOrNull { it.end != null && now >= it.start && now < it.end }
+  if (running != null) return running
+  val future = anchors.filter { it.start > now }
+  if (future.isNotEmpty()) return future.minByOrNull { it.start }
+  return null
+}
+
+/** Ресурс строки для HeroCard, когда на сегодня нет событий: полярные подписи или их отсутствие. */
+private fun nullEventRes(state: NowState): Int {
+  val sunEvents = state.sunEvents
+  return when {
+    sunEvents == null || sunEvents.rise == null -> R.string.now_polar_not_rise
+    sunEvents.set == null -> R.string.now_polar_not_set
+    else -> R.string.now_no_events_today
+  }
 }
 
 private fun buildAnchors(state: NowState): List<EventAnchor> {
@@ -500,6 +531,9 @@ private fun java.time.LocalDate.isToday(): Boolean = this.equals(java.time.Local
 
 private fun java.time.LocalDate.isTomorrow(): Boolean =
   this.equals(java.time.LocalDate.now().plusDays(1))
+
+private fun java.time.LocalDate.isPlusThree(): Boolean =
+  this.equals(java.time.LocalDate.now().plusDays(3))
 
 /** Абсолютное значение Long (без импортов kotlin.math в каждом месте). */
 private fun Long.abs(): Long = if (this < 0) -this else this

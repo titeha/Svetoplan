@@ -44,7 +44,10 @@
   <!-- Экран «Сейчас» (M1-04b, 05-UI-UX.md §4.2) -->
   <string name="now_place_unknown">Точка не выбрана</string>
   <string name="now_demo_moscow">Демо: Москва</string>
-  <string name="now_demo_hint">Координаты выбраны для демонстрации без геолокации. Геолокация — в M3.</string>
+  <string name="now_demo_hint">Координаты выбраны для демонстрации без геолокации. Определение местоположения появляется в следующем обновлении.</string>
+  <string name="now_no_events_today">События на сегодня закончились</string>
+  <string name="now_polar_not_rise">Солнце не восходит</string>
+  <string name="now_polar_not_set">Солнце не заходит</string>
   <string name="now_out_of_range">Дата вне поддерживаемого диапазона</string>
   <string name="now_point_hint">Укажите точку</string>
 
@@ -85,9 +88,9 @@
   <string name="now_phase_new">Новолуние</string>
   <string name="now_phase_waxing_crescent">Растущий серп</string>
   <string name="now_phase_first_quarter">Первая четверть</string>
-  <string name="now_phase_waxing_gibbous">Растущее полночие</string>
+  <string name="now_phase_waxing_gibbous">Растущая Луна</string>
   <string name="now_phase_full">Полнолуние</string>
-  <string name="now_phase_waning_gibbous">Убывающее полночие</string>
+  <string name="now_phase_waning_gibbous">Убывающая Луна</string>
   <string name="now_phase_last_quarter">Последняя четверть</string>
   <string name="now_phase_waning_crescent">Убывающий серп</string>
 </resources>
